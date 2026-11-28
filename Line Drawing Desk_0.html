@@ -1,0 +1,1568 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Line Drawing Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control rail on the left (collapsible groups), stacked seismic sheets on the right; rail moves on top at phone width. */
+:root {
+  --bg: #E7EBE7;
+  --panel: #F5F7F4;
+  --fg: #14222B;
+  --muted: #55656E;
+  --rule: #C6CFCA;
+  --accent: #C23F28;
+  --accent-fg: #FFFFFF;
+  --sheet: #FFFFFF;
+  --check-a: #FFFFFF;
+  --check-b: #F0F2F0;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D151B; --panel: #15212A; --fg: #E4EAED; --muted: #8FA1AA; --rule: #2A3A45;
+    --accent: #F07A60; --accent-fg: #1B0A06; --check-a: #EDEFF0; --check-b: #D6DADC; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D151B; --panel: #15212A; --fg: #E4EAED; --muted: #8FA1AA; --rule: #2A3A45;
+  --accent: #F07A60; --accent-fg: #1B0A06; --check-a: #EDEFF0; --check-b: #D6DADC; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.app { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 880px) { .app { grid-template-columns: minmax(0, 1fr); } }
+
+.rail { display: flex; flex-direction: column; gap: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; min-width: 0; }
+.drop {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 14px; cursor: pointer;
+  border: 1.5px dashed var(--muted); border-radius: 6px; background: transparent; color: var(--fg);
+}
+.drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.drop strong { font-weight: 700; }
+.drop span { color: var(--muted); font-size: 0.85rem; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  font: inherit; font-weight: 500; cursor: pointer; border-radius: 4px; padding: 8px 12px; border: 1px solid var(--fg);
+  background: transparent; color: var(--fg);
+}
+button:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+button:focus-visible, .seg input:focus-visible + label, input[type=range]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+button.primary:hover { filter: brightness(1.06); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+details { border-top: 1px solid var(--rule); padding-top: 10px; }
+summary { cursor: pointer; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); padding: 2px 0 8px; list-style-position: inside; }
+details > .body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px; }
+body:not([data-loaded]) #paneIn, body:not([data-loaded]) #paneOut, body:not([data-loaded]) .read { display: none !important; }
+body[data-engine=tech] [data-eng=classic], body[data-engine=classic] [data-eng=tech] { display: none !important; }
+.ctl { display: flex; flex-direction: column; gap: 4px; }
+.ctl label, .lbl { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.ctl output { color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl small, .note { color: var(--muted); font-size: 0.78rem; line-height: 1.35; margin: 0; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+select { font: inherit; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); color: var(--fg); width: 100%; }
+select:focus-visible, .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.sw { width: 14px; height: 14px; border-radius: 2px; flex: none; border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); }
+.sw.line { height: 3px; border: 0; border-radius: 1px; }
+.sw.dot { border-radius: 50%; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--fg); border-radius: 4px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label { text-align: center; padding: 7px 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500; letter-spacing: 0; text-transform: none; font-family: var(--font-body); color: var(--fg); justify-content: center; }
+.seg input + label + input + label, .seg input + label + input + label + input + label { border-left: 1px solid var(--fg); }
+.seg input:checked + label { background: var(--fg); color: var(--bg); }
+
+.stage { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sheet { margin: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--panel); min-width: 0; }
+.cap { display: flex; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.cap b { color: var(--fg); font-weight: 500; }
+.sheet img, .sheet canvas { display: block; width: 100%; height: auto; }
+.sheet.paper { background: var(--sheet); }
+.sheet.paper .cap { background: var(--panel); }
+.sheet.clear .viewport { background-color: var(--check-a); background-image: linear-gradient(45deg, var(--check-b) 25%, transparent 25%, transparent 75%, var(--check-b) 75%), linear-gradient(45deg, var(--check-b) 25%, transparent 25%, transparent 75%, var(--check-b) 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.busy { position: relative; height: 3px; }
+.busy i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); transition: width .15s linear; }
+#status { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); min-height: 1.2em; }
+.read { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding: 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+.read h2 { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 500; }
+.read ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 0.88rem; }
+.read li { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.read li span.v { margin-left: auto; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.8rem; }
+.method { font-size: 0.82rem; color: var(--muted); }
+.method p { margin: 0 0 8px; max-width: 78ch; }
+.method a { color: var(--fg); }
+</style>
+
+
+
+<div class="wrap">
+  <header>
+    <h1>Line Drawing Desk</h1>
+    <span class="tag">Raw seismic section → geology-aware line drawing · runs in your browser</span>
+  </header>
+
+  <div class="app">
+    <aside class="rail" aria-label="Controls">
+      <label class="drop" id="drop" for="file">
+        <strong>Upload a seismic image</strong>
+        <span>Click, drop a file here, or paste from the clipboard. PNG or JPG.</span>
+        <input id="file" type="file" accept="image/*">
+      </label>
+
+      <details open>
+        <summary>View</summary>
+        <div class="body">
+          <div class="seg" role="radiogroup" aria-label="View mode">
+            <input type="radio" name="mode" id="m1" value="compare" checked><label for="m1">Compare</label>
+            <input type="radio" name="mode" id="m2" value="drawing"><label for="m2">Drawing</label>
+            <input type="radio" name="mode" id="m3" value="overlay"><label for="m3">Overlay</label>
+          </div>
+          <div class="ctl">
+            <label for="seis">Seismic opacity <output id="seisO">55%</output></label>
+            <input id="seis" type="range" min="0" max="100" step="5" value="55">
+            <small>Fades the input seismic under the lines. Applies to Overlay, and to exports that include the seismic.</small>
+          </div>
+          <label class="check"><input type="checkbox" id="transp" checked> Transparent background (no white paper)</label>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Trace</summary>
+        <div class="body">
+          <div class="ctl">
+            <label for="engine">Tracing engine</label>
+            <select id="engine"><option value="tech" selected>Technical drawing (learned from a hand-refined section)</option><option value="classic">Classic (fast, fewer lines)</option></select>
+            <small id="engNote">Scores every ridge with geological variables (strength, continuity, dip agreement, orientation consistency) using weights fitted to a CorelDRAW-refined drawing, then splits horizons from fine detail.</small>
+          </div>
+          <div class="ctl">
+            <label for="workSize">Tracing size</label>
+            <select id="workSize"><option value="1800" selected>Technical (up to 1800 px wide)</option><option value="1200">Balanced (1200 px wide)</option><option value="800">Fast (800 px wide)</option></select>
+            <small>Fine line work needs the image near its own resolution. 800 px is only for a quick look. Export size is separate.</small>
+          </div>
+          <div class="ctl" data-eng="tech">
+            <label for="tdet">Detail <output id="tdetO">7</output></label>
+            <input id="tdet" type="range" min="1" max="10" step="1" value="7">
+            <small>How many fine strokes survive. 4 is a clean drawing, 7 is technical detail, 10 is as dense as a hand-refined drawing. Re-draws instantly.</small>
+          </div>
+          <div class="ctl" data-eng="classic">
+            <label for="sens">Detail <output id="sensO">7</output></label>
+            <input id="sens" type="range" min="1" max="10" step="1" value="7">
+            <small>Higher traces more reflectors, including weak ones.</small>
+          </div>
+          <div class="ctl" data-eng="classic">
+            <label for="minlen">Shortest line <output id="minlenO">30 px</output></label>
+            <input id="minlen" type="range" min="8" max="150" step="2" value="30">
+          </div>
+          <div class="ctl">
+            <label for="gap">Bridge gaps up to <output id="gapO">8 px</output></label>
+            <input id="gap" type="range" min="0" max="80" step="2" value="8">
+            <small>Joins pieces of one reflector across a short break when they line up. 0 turns it off.</small>
+          </div>
+          <div class="ctl" data-eng="classic">
+            <label for="pol">Reflector polarity</label>
+            <select id="pol"><option value="0">Both (bright and dark)</option><option value="1">Bright reflectors only</option><option value="2">Dark reflectors only</option></select>
+          </div>
+          <label class="check" data-eng="classic"><input type="checkbox" id="single" checked> One line per reflector</label>
+          <label class="check"><input type="checkbox" id="frame" checked> Ignore frames, rulers and scale bars</label>
+          <label class="check"><input type="checkbox" id="snap" checked> Snap lines to the reflector peak</label>
+        </div>
+      </details>
+
+      <details open data-eng="tech">
+        <summary>Horizons and facies</summary>
+        <div class="body">
+          <div class="ctl">
+            <label for="hzLen">Horizon length <output id="hzLenO">6%</output></label>
+            <input id="hzLen" type="range" min="2" max="20" step="1" value="6">
+            <small>Shortest joined reflector (share of section width) that counts as a horizon. Horizons are drawn heavier and are the only lines tested for terminations, sequence boundaries and flooding surfaces.</small>
+          </div>
+          <div class="ctl">
+            <label for="hzGap">Horizon bridging <output id="hzGapO">4%</output></label>
+            <input id="hzGap" type="range" min="1" max="10" step="1" value="4">
+            <small>Largest break across which two aligned pieces of the same polarity are joined into one horizon.</small>
+          </div>
+          <div class="ctl">
+            <label for="hzStr">Horizon strength <output id="hzStrO">0.60</output></label>
+            <input id="hzStr" type="range" min="0.3" max="0.9" step="0.05" value="0.6">
+            <small>Minimum mean reflector score of a horizon (0 to 1).</small>
+          </div>
+          <div class="ctl">
+            <label for="hzSm">Horizon smoothing <output id="hzSmO">2.0×</output></label>
+            <input id="hzSm" type="range" min="1" max="4" step="0.5" value="2">
+          </div>
+          <div class="ctl">
+            <label for="facCoh">Chaotic facies below coherence <output id="facCohO">0.37</output></label>
+            <input id="facCoh" type="range" min="0.2" max="0.6" step="0.01" value="0.37">
+            <small>Cells whose reflectors are less continuous than this are mapped as chaotic / discontinuous.</small>
+          </div>
+          <div class="ctl">
+            <label for="facFree">Reflection-free below amplitude <output id="facFreeO">0.40</output></label>
+            <input id="facFree" type="range" min="0.1" max="0.8" step="0.05" value="0.4">
+            <small>Share of the typical amplitude of the section. Blank zones such as shadows and deep fade fall under it.</small>
+          </div>
+          <label class="check"><input type="checkbox" id="dropFree" checked> No detail strokes in reflection-free zones</label>
+          <label class="check"><input type="checkbox" id="hideChaos"> No detail strokes in chaotic zones</label>
+        </div>
+      </details>
+
+      <details>
+        <summary>Fine tuning</summary>
+        <div class="body">
+          <div class="ctl" data-eng="classic">
+            <label for="cont">Continuity <output id="contO">7</output></label>
+            <input id="cont" type="range" min="3" max="14" step="1" value="7">
+            <small>Longer values join broken reflectors but blur tight curves. Re-traces the section.</small>
+          </div>
+          <div class="ctl" data-eng="classic">
+            <label for="wav">Wavelet width <output id="wavO">1.0×</output></label>
+            <input id="wav" type="range" min="0.6" max="1.8" step="0.1" value="1">
+            <small>1.0× is measured from the image. Raise it for broad, low-frequency data. Re-traces the section.</small>
+          </div>
+          <div class="ctl" data-eng="classic">
+            <label for="coh">Chaotic cutoff <output id="cohO">off</output></label>
+            <input id="coh" type="range" min="0" max="0.4" step="0.05" value="0">
+            <small>Drops lines in zones with no consistent dip. Useful for noisy basement.</small>
+          </div>
+          <div class="ctl">
+            <label for="smooth">Smoothing <output id="smoothO">3</output></label>
+            <input id="smooth" type="range" min="0" max="12" step="1" value="3">
+          </div>
+          <div class="ctl">
+            <label for="pen">Line width <output id="penO">0.8 px</output></label>
+            <input id="pen" type="range" min="0.5" max="4" step="0.05" value="0.8">
+            <small>Measured at a 1200 px wide image and scaled to your image size.</small>
+          </div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Geology layers</summary>
+        <div class="body">
+          <label class="check"><input type="checkbox" id="lyR" checked><span class="sw line" style="background:var(--fg);height:3px"></span> Horizons (long reflectors)</label>
+          <label class="check" data-eng="tech"><input type="checkbox" id="lyD" checked><span class="sw line" style="background:#7b8791"></span> Detail strokes</label>
+          <label class="check"><input type="checkbox" id="lySB" checked><span class="sw line" style="background:#2F63B8;height:4px"></span> Sequence boundary candidates</label>
+          <label class="check"><input type="checkbox" id="lyFS" checked><span class="sw line" style="background:#2E9460;height:4px"></span> Flooding surface candidates</label>
+          <label class="check"><input type="checkbox" id="lyF" checked><span class="sw line" style="background:#C2185B;height:4px"></span> Fault candidates</label>
+          <label class="check"><input type="checkbox" id="lyT" checked><span class="sw dot" style="background:#E8871E"></span> Reflection terminations</label>
+          <label class="check"><input type="checkbox" id="lyFac" checked><span class="sw" style="background:linear-gradient(90deg,#5B8DB8,#E9A23B)"></span> Seismic facies shading</label>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Export</summary>
+        <div class="body">
+          <div class="row">
+            <button id="svgBtn" type="button" class="primary" disabled>Save SVG</button>
+            <button id="pngBtn" type="button" class="primary" disabled>Save PNG</button>
+            <button id="csvBtn" type="button" disabled>Save CSV</button>
+          </div>
+          <label class="check"><input type="checkbox" id="bez" checked> Smooth Bézier curves in the SVG (fewer nodes, clean in CorelDRAW)</label>
+          <label class="check"><input type="checkbox" id="svgSeis"> Embed the seismic in the SVG (uses opacity)</label>
+          <label class="check"><input type="checkbox" id="svgFac" checked> Include facies shading in the SVG</label>
+          <div class="ctl">
+            <label for="expSize">Export size</label>
+            <select id="expSize"><option value="raw">Raw image size</option><option value="work">Working size (lighter)</option><option value="raw2">2× raw image size</option></select>
+            <small>Sets the pixel size of the SVG and PNG. Tracing runs on a working copy up to the Tracing size above, so the page stays fast on large images; lines are scaled to the export size.</small>
+          </div>
+          <button id="copy" type="button">Copy drawing to clipboard</button>
+          <small id="dlNote" class="note"></small>
+          <p class="note">Each SVG line is its own path with its role, facies, continuity, amplitude and dip as attributes. The CSV lists the same attributes per line, with coordinates in raw image pixels.</p>
+        </div>
+      </details>
+      <p class="note">Your image stays on this page and is not uploaded.</p>
+    </aside>
+
+    <main class="stage">
+      <div id="status" role="status" aria-live="polite">Upload a seismic image to begin.</div>
+      <figure class="sheet" id="paneIn">
+        <div class="cap"><span><b>Input</b> · seismic</span><span id="inMeta"></span></div>
+        <img id="inImg" alt="Input seismic section">
+      </figure>
+      <figure class="sheet paper clear" id="paneOut">
+        <div class="cap"><span><b id="outTitle">Output</b> · line drawing</span><span id="outMeta"></span></div>
+        <div class="busy"><i id="bar"></i></div>
+        <div class="viewport"><canvas id="outCv" role="img" aria-label="Generated line drawing of the seismic section"></canvas></div>
+      </figure>
+      <section class="read" id="read" aria-label="Geological reading" hidden>
+        <div><h2>Lines</h2><ul id="rdLines"></ul></div>
+        <div><h2>Terminations</h2><ul id="rdTerm"></ul></div>
+        <div><h2>Seismic facies (share of mapped area)</h2><ul id="rdFac"></ul></div>
+      </section>
+      <section class="method" aria-label="How the geology layers work">
+        <p><b>How lines are classified.</b> Reflectors are traced along local dip (structure tensor), joined across short gaps and snapped to the wavelet peak at the raw pixel grid. Continuity and relative amplitude are measured per line. Facies are assigned per map cell from dip spread, dip magnitude, coherence and line density, following the reflection-configuration groups in
+          <a href="https://wiki.aapg.org/Reflection_configuration_patterns" target="_blank" rel="noopener">AAPG Wiki: Reflection configuration patterns</a> (parallel and divergent, prograding, chaotic or discontinuous, reflection-free). Terminations follow
+          <a href="https://wiki.seg.org/wiki/Seismic_reflection_terminations" target="_blank" rel="noopener">SEG Wiki: Seismic reflection terminations</a>: a reflector that ends on a surface from above is onlap (surface dips more than the beds) or downlap (surface dips less); one that ends on a surface from below is toplap (shallow angle) or truncation.</p>
+        <p>The thresholds that turn those definitions into rules are working values for this tool, not published numbers. Sequence boundary, flooding surface and fault labels are candidates for you to review. They are not an interpretation.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script id="coreScript">
+/* Core tracing library for Line Drawing Desk. Pure JS: runs in the browser page and in Node for testing.
+ *
+ * Stages (each cached separately by the page):
+ *   prepare()   AGC-normalise the image, structure tensor (local dip + coherence), energy map
+ *   ridge()     dip-steered oriented ridge filter bank (slow)
+ *   trace()     coherence/energy gating, hysteresis threshold, thinning -> raw polylines
+ *   refine()    gap bridging, smoothing, snap to reflector peak at native pixels, simplify,
+ *               then geological analysis: seismic facies grid, fault candidates,
+ *               reflection terminations (onlap / downlap / toplap / truncation), line roles.
+ */
+var Core = (function () {
+  'use strict';
+  var RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  var FACIES = ['Parallel / subparallel', 'Divergent / wavy', 'Prograding (oblique / sigmoid)', 'Chaotic / discontinuous', 'Reflection-free'];
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+
+  function bilinear(a, x, y, W, H) {
+    if (x < 0) x = 0; else if (x > W - 1) x = W - 1;
+    if (y < 0) y = 0; else if (y > H - 1) y = H - 1;
+    var x0 = x | 0, y0 = y | 0, x1 = x0 + 1 < W ? x0 + 1 : x0, y1 = y0 + 1 < H ? y0 + 1 : y0;
+    var fx = x - x0, fy = y - y0, i = y0 * W, j = y1 * W;
+    return (a[i + x0] * (1 - fx) + a[i + x1] * fx) * (1 - fy) + (a[j + x0] * (1 - fx) + a[j + x1] * fx) * fy;
+  }
+
+  function boxBlurXY(src, W, H, rx, ry) {
+    var n, x, y, k, sum, row, tmp = new Float32Array(W * H), out = new Float32Array(W * H);
+    if (rx > 0) {
+      n = 2 * rx + 1;
+      for (y = 0; y < H; y++) {
+        row = y * W; sum = 0;
+        for (k = -rx; k <= rx; k++) sum += src[row + clamp(k, 0, W - 1)];
+        for (x = 0; x < W; x++) {
+          tmp[row + x] = sum / n;
+          sum += src[row + Math.min(W - 1, x + rx + 1)] - src[row + Math.max(0, x - rx)];
+        }
+      }
+    } else tmp.set(src);
+    if (ry > 0) {
+      n = 2 * ry + 1;
+      for (x = 0; x < W; x++) {
+        sum = 0;
+        for (k = -ry; k <= ry; k++) sum += tmp[clamp(k, 0, H - 1) * W + x];
+        for (y = 0; y < H; y++) {
+          out[y * W + x] = sum / n;
+          sum += tmp[Math.min(H - 1, y + ry + 1) * W + x] - tmp[Math.max(0, y - ry) * W + x];
+        }
+      }
+    } else out.set(tmp);
+    return out;
+  }
+  function blurG(a, W, H, rx, ry) { return boxBlurXY(boxBlurXY(a, W, H, rx, ry), W, H, rx, ry); }
+
+  function percentile(arr, p) {
+    var c = Float32Array.from(arr); c.sort();
+    return c[Math.min(c.length - 1, Math.floor(p * c.length))];
+  }
+
+  /* ------------------------------------------------------------------ prepare */
+  /* automatic gain control: divide by local RMS. The small floor keeps pale, low-contrast figures usable;
+     truly flat (blank) areas are suppressed later by the absolute-energy gate in strength(). */
+  function agc(gray, W, H) {
+    var r = clamp(Math.round(W / 75), 6, 24), n = W * H, i, e, s;
+    var mu = blurG(gray, W, H, r, r), dev = new Float32Array(n);
+    for (i = 0; i < n; i++) { e = gray[i] - mu[i]; dev[i] = e * e; }
+    var sd = blurG(dev, W, H, r, r), gn = new Float32Array(n), en = new Float32Array(n);
+    for (i = 0; i < n; i++) { s = Math.sqrt(Math.max(0, sd[i])); en[i] = s; gn[i] = (gray[i] - mu[i]) / (s + 0.006); }   // max(0,.): blur round-off can go slightly negative
+    return { gn: gn, en: en };
+  }
+
+  function structure(gn, W, H) {
+    var n = W * H, g = boxBlurXY(gn, W, H, 1, 1), gx2 = new Float32Array(n), gy2 = new Float32Array(n), gxy = new Float32Array(n), x, y, i, gx, gy;
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+      i = y * W + x; gx = g[i + 1] - g[i - 1]; gy = g[i + W] - g[i - W];
+      gx2[i] = gx * gx; gy2[i] = gy * gy; gxy[i] = gx * gy;
+    }
+    var rx = Math.max(4, Math.round(W / 80)), ry = Math.max(2, Math.round(rx / 3));
+    gx2 = blurG(gx2, W, H, rx, ry); gy2 = blurG(gy2, W, H, rx, ry); gxy = blurG(gxy, W, H, rx, ry);
+    var c2 = new Float32Array(n), s2 = new Float32Array(n), coh = new Float32Array(n), a, b, den, tr;
+    for (i = 0; i < n; i++) {
+      a = gx2[i] - gy2[i]; b = 2 * gxy[i]; den = Math.sqrt(a * a + b * b) + 1e-12; tr = gx2[i] + gy2[i] + 1e-9;
+      c2[i] = a / den; s2[i] = b / den; coh[i] = den / tr;
+    }
+    /* wider window: how consistent the local orientation is (R, 1 = one dip, low = chaotic or divergent) and the mean dip from horizontal */
+    var wr = Math.max(6, Math.round(W / 50)), hr = Math.max(3, Math.round(wr / 3)), m1 = new Float32Array(n), m2 = new Float32Array(n);
+    for (i = 0; i < n; i++) { m1[i] = c2[i] * coh[i]; m2[i] = s2[i] * coh[i]; }
+    m1 = blurG(m1, W, H, wr, hr); m2 = blurG(m2, W, H, wr, hr); var mw = blurG(coh, W, H, wr, hr), R = new Float32Array(n), dip = new Float32Array(n);
+    for (i = 0; i < n; i++) { R[i] = Math.min(1, Math.hypot(m1[i], m2[i]) / (mw[i] + 1e-9)); dip[i] = Math.PI / 2 - Math.abs(0.5 * Math.atan2(m2[i], m1[i])); }
+    return { c2: c2, s2: s2, coh: coh, R: R, dip: dip };
+  }
+
+  function estimatePeriod(gn0, W, H) {
+    var lp = boxBlurXY(gn0, W, H, 0, 10), gn = new Float32Array(W * H), j;
+    for (j = 0; j < gn.length; j++) gn[j] = gn0[j] - lp[j];                 // keep only fine-scale wavelets
+    var maxLag = Math.min(60, (H / 4) | 0), ac = new Float64Array(maxLag + 2), e0 = 0, x, y, L, v;
+    for (x = 2; x < W - 2; x += 3) for (y = 0; y < H - maxLag; y++) {
+      v = gn[y * W + x]; e0 += v * v;
+      for (L = 1; L <= maxLag; L++) ac[L] += v * gn[(y + L) * W + x];
+    }
+    for (L = 1; L <= maxLag; L++) ac[L] /= (e0 + 1e-9);
+    for (L = 2; L < maxLag; L++) if (ac[L] < 0 && ac[L] <= ac[L - 1] && ac[L] <= ac[L + 1]) return 2 * L;
+    return 8;
+  }
+
+  function prepare(gray, W, H) {
+    var a = agc(gray, W, H), n = W * H, p75 = percentile(a.en, 0.75) + 1e-6, i, sdAbs = Float32Array.from(a.en);
+    for (i = 0; i < n; i++) a.en[i] /= p75;
+    var P = { W: W, H: H, gn: a.gn, en: a.en, sd: sdAbs, gray: gray };
+    P.ten = structure(a.gn, W, H);
+    P.period = estimatePeriod(a.gn, W, H);
+    return P;
+  }
+  /* native-resolution field used only to snap lines onto the reflector peak */
+  function prepareFull(gray, W, H) {
+    var a = agc(gray, W, H);
+    return { W: W, H: H, gn: boxBlurXY(a.gn, W, H, 1, 1) };
+  }
+
+  /* ------------------------------------------------------------------ ridge bank */
+  /* Oriented ridge filter bank: along-reflector Gaussian (sigma su) then across-reflector second derivative (sigma sv).
+     Pixel centres are integers, so a sample at (x + d*ux, y + d*uy) has the same bilinear weights for every pixel.
+     Those weights are built once per tap, and the image is edge-padded instead of clamped per sample. */
+  function ridgeSetup(P, o) {
+    var W = P.W, H = P.H, n = W * H, gn = P.gn, T = P.ten, i, k, j, x, y, w, s = 0;
+    var su = o.su, sv = o.sv, stepU = 2, K = Math.ceil(2.2 * su / stepU), wu = [];
+    for (k = -K; k <= K; k++) { w = Math.exp(-Math.pow(k * stepU, 2) / (2 * su * su)); wu.push(w); s += w; }
+    for (k = 0; k < wu.length; k++) wu[k] /= s;
+    var J = Math.ceil(3 * sv), dv = [], m = 0, a = 0, gg, d;
+    for (j = -J; j <= J; j++) { gg = Math.exp(-j * j / (2 * sv * sv)); d = -(j * j / Math.pow(sv, 4) - 1 / (sv * sv)) * gg; dv.push(d); m += d; }
+    m /= dv.length;
+    for (j = 0; j < dv.length; j++) { dv[j] -= m; a += Math.abs(dv[j]); }
+    for (j = 0; j < dv.length; j++) dv[j] /= a;
+    var Mj = J + 2, M = Math.ceil(K * stepU) + Mj + 3, PW = W + 2 * M, PH = H + 2 * M, TW = W + 2 * Mj, TH = H + 2 * Mj;
+    var gp = new Float32Array(PW * PH);
+    for (y = 0; y < PH; y++) {
+      var sy = clamp(y - M, 0, H - 1) * W, row = y * PW;
+      for (x = 0; x < PW; x++) gp[row + x] = gn[sy + clamp(x - M, 0, W - 1)];
+    }
+    var prior = o.prior ? 0.85 : 0, aP = null;
+    if (prior > 0) { aP = new Float32Array(n); for (i = 0; i < n; i++) aP[i] = prior * clamp((T.coh[i] - 0.15) / 0.45, 0, 1); }
+    return { W: W, H: H, n: n, T: T, wu: wu, dv: dv, K: K, J: J, stepU: stepU, Mj: Mj, M: M, PW: PW, TW: TW, TH: TH, gp: gp,
+      Tm: new Float32Array(TW * TH), aP: aP, NO: o.nOrient || 12, pol: o.polarity | 0 };
+  }
+  function tapTable(offsets, coefs, stride) {
+    var L = offsets.length, off = new Int32Array(L), c00 = new Float32Array(L), c10 = new Float32Array(L), c01 = new Float32Array(L), c11 = new Float32Array(L), t;
+    for (t = 0; t < L; t++) {
+      var px = offsets[t][0], py = offsets[t][1], ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy;
+      off[t] = iy * stride + ix; c00[t] = coefs[t] * (1 - fx) * (1 - fy); c10[t] = coefs[t] * fx * (1 - fy); c01[t] = coefs[t] * (1 - fx) * fy; c11[t] = coefs[t] * fx * fy;
+    }
+    return { off: off, c00: c00, c10: c10, c01: c01, c11: c11, L: L };
+  }
+  /* one orientation, merged into the running maxima rmax / best / sgn */
+  function ridgeOrient(C, oi, rmax, best, sgn) {
+    var W = C.W, H = C.H, th = Math.PI * oi / C.NO, ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, c2o = Math.cos(2 * th), s2o = Math.sin(2 * th);
+    var k, j, x, y, i, acc, v, t, base, o2;
+    var pu = [], cu = [], pv = [], cv = [];
+    for (k = -C.K; k <= C.K; k++) { pu.push([k * C.stepU * ux, k * C.stepU * uy]); cu.push(C.wu[k + C.K]); }
+    for (j = -C.J; j <= C.J; j++) { pv.push([j * vx, j * vy]); cv.push(C.dv[j + C.J]); }
+    var A = tapTable(pu, cu, C.PW), B = tapTable(pv, cv, C.TW), gp = C.gp, Tm = C.Tm, PW = C.PW, TW = C.TW, Mj = C.Mj, M = C.M;
+    var aoff = A.off, a00 = A.c00, a10 = A.c10, a01 = A.c01, a11 = A.c11, aL = A.L;
+    for (y = -Mj; y < H + Mj; y++) {
+      for (x = -Mj; x < W + Mj; x++) {
+        base = (y + M) * PW + x + M; acc = 0;
+        for (t = 0; t < aL; t++) { o2 = base + aoff[t]; acc += a00[t] * gp[o2] + a10[t] * gp[o2 + 1] + a01[t] * gp[o2 + PW] + a11[t] * gp[o2 + PW + 1]; }
+        Tm[(y + Mj) * TW + x + Mj] = acc;
+      }
+    }
+    var boff = B.off, b00 = B.c00, b10 = B.c10, b01 = B.c01, b11 = B.c11, bL = B.L, pol = C.pol, aP = C.aP, T = C.T;
+    for (y = 0; y < H; y++) {
+      for (x = 0; x < W; x++) {
+        base = (y + Mj) * TW + x + Mj; acc = 0;
+        for (t = 0; t < bL; t++) { o2 = base + boff[t]; acc += b00[t] * Tm[o2] + b10[t] * Tm[o2 + 1] + b01[t] * Tm[o2 + TW] + b11[t] * Tm[o2 + TW + 1]; }
+        i = y * W + x;
+        v = pol === 0 ? Math.abs(acc) : pol === 1 ? (acc > 0 ? acc : 0) : (acc < 0 ? -acc : 0);
+        if (aP) v *= 1 - aP[i] * (1 - (1 - c2o * T.c2[i] - s2o * T.s2[i]) * 0.5);
+        if (v > rmax[i]) { rmax[i] = v; best[i] = oi; sgn[i] = acc >= 0 ? 1 : -1; }
+      }
+    }
+  }
+  async function ridge(P, o, hooks) {
+    hooks = hooks || {};
+    var C = ridgeSetup(P, o), n = C.n, rmax = new Float32Array(n), best = new Uint8Array(n), sgn = new Int8Array(n);
+    for (var oi = 0; oi < C.NO; oi++) {
+      ridgeOrient(C, oi, rmax, best, sgn);
+      if (hooks.progress) hooks.progress((oi + 1) / C.NO);
+      await tick();
+      if (hooks.cancelled && hooks.cancelled()) return null;
+    }
+    return { rmax: rmax, best: best, sgn: sgn, NO: C.NO };
+  }
+
+  /* ------------------------------------------------------------------ strength + trace */
+  function strength(P, R, o) {
+    var n = P.W * P.H, s = new Float32Array(n), gq = o.gq, coh = P.ten.coh, en = P.en, sd = P.sd, i, cs, gate, flat;
+    for (i = 0; i < n; i++) {
+      cs = clamp((coh[i] - 0.15) / 0.45, 0, 1);
+      flat = clamp((sd[i] - 0.004) / 0.008, 0, 1);                      // blank / flat-colour areas carry no reflectors
+      gate = clamp(en[i] / 0.15, 0, 1);                                  // very quiet zones relative to the section
+      s[i] = R.rmax[i] * flat * ((1 - gq) + gq * (0.25 + 0.75 * cs) * gate);
+    }
+    var B = Math.max(5, o.margin | 0), W = P.W, H = P.H, x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (x < B || y < B || x >= W - B || y >= H - B) s[y * W + x] = 0;
+    return s;
+  }
+
+  function trace(P, R, o) {
+    var W = P.W, H = P.H, n = W * H, i, x, y, q, s = strength(P, R, o), NO = R.NO;
+    var mx = 0; for (i = 0; i < n; i++) if (s[i] > mx) mx = s[i];
+    var hist = new Uint32Array(512);
+    for (i = 0; i < n; i++) hist[Math.min(511, (s[i] / (mx + 1e-9) * 511) | 0)]++;
+    function pct(p) { var t = p / 100 * n, c = 0; for (q = 0; q < 512; q++) { c += hist[q]; if (c >= t) return (q + 1) / 512 * mx; } return mx; }
+    var lowP = 94 - (o.sens - 1) * 2.5, highP = Math.min(99.6, lowP + 8), low = pct(lowP), high = pct(highP);
+    var cos = [], sin = [];
+    for (i = 0; i < NO; i++) { cos.push(Math.cos(Math.PI * i / NO)); sin.push(Math.sin(Math.PI * i / NO)); }
+    var cand = new Uint8Array(n), strong = new Uint8Array(n), v, ob, vx, vy, a1, a2;
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+      i = y * W + x; v = s[i]; if (v <= low) continue;
+      ob = R.best[i]; vx = -sin[ob]; vy = cos[ob];
+      a1 = s[Math.round(y + vy) * W + Math.round(x + vx)]; a2 = s[Math.round(y - vy) * W + Math.round(x - vx)];
+      if (v >= a1 && v >= a2) { cand[i] = 1; if (v >= high) strong[i] = 1; }
+    }
+    var seen = new Uint8Array(n), mask = new Uint8Array(n), stack = [], comp, hasStrong, p, px, py, dy, dx, yy, xx, nb, c;
+    for (i = 0; i < n; i++) {
+      if (!cand[i] || seen[i]) continue;
+      comp = []; hasStrong = false; stack.length = 0; stack.push(i); seen[i] = 1;
+      while (stack.length) {
+        p = stack.pop(); comp.push(p); if (strong[p]) hasStrong = true;
+        px = p % W; py = (p / W) | 0;
+        for (dy = -2; dy <= 2; dy++) {
+          yy = py + dy; if (yy < 0 || yy >= H) continue;
+          for (dx = -2; dx <= 2; dx++) {
+            xx = px + dx; if (xx < 0 || xx >= W) continue;
+            nb = yy * W + xx; if (cand[nb] && !seen[nb]) { seen[nb] = 1; stack.push(nb); }
+          }
+        }
+      }
+      if (hasStrong && comp.length >= o.minLen) for (c = 0; c < comp.length; c++) mask[comp[c]] = 1;
+    }
+    return { s: s, mask: mask, paths: vectorize(mask, W, H), sgn: R.sgn };
+  }
+
+  /* thin to 1 px (Zhang-Suen), then walk the skeleton into polylines (pixel-index coordinates) */
+  function vectorize(mask, W, H) {
+    var m = new Uint8Array(mask), n = W * H, px = [], i, k;
+    for (i = 0; i < n; i++) if (m[i]) px.push(i);
+    var N = -W, NE = -W + 1, E = 1, SE = W + 1, S_ = W, SW = W - 1, Wd = -1, NW = -W - 1;
+    var changed = true, guard = 0;
+    while (changed && guard++ < 40) {
+      changed = false;
+      for (var step = 0; step < 2; step++) {
+        var del = [];
+        for (k = 0; k < px.length; k++) {
+          i = px[k];
+          var p2 = m[i + N], p3 = m[i + NE], p4 = m[i + E], p5 = m[i + SE], p6 = m[i + S_], p7 = m[i + SW], p8 = m[i + Wd], p9 = m[i + NW];
+          var B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9; if (B < 2 || B > 6) continue;
+          var A = (!p2 && p3) + (!p3 && p4) + (!p4 && p5) + (!p5 && p6) + (!p6 && p7) + (!p7 && p8) + (!p8 && p9) + (!p9 && p2);
+          if (A !== 1) continue;
+          if (step === 0) { if (p2 * p4 * p6 || p4 * p6 * p8) continue; } else { if (p2 * p4 * p8 || p2 * p6 * p8) continue; }
+          del.push(i);
+        }
+        if (del.length) { changed = true; for (k = 0; k < del.length; k++) m[del[k]] = 0; px = px.filter(function (q) { return m[q]; }); }
+      }
+    }
+    for (var pass = 0; pass < 3; pass++) {
+      var any = false;
+      for (k = 0; k < px.length; k++) {
+        i = px[k]; if (!m[i]) continue;
+        var x = i % W, y = (i / W) | 0, ring = [], cnt = 0;
+        for (var r = 0; r < 8; r++) { var on = m[(y + RING[r][1]) * W + x + RING[r][0]]; ring.push(on); cnt += on; }
+        if (cnt < 2) continue;
+        var lab = [0, 0, 0, 0, 0, 0, 0, 0], comps = 0;
+        for (var a = 0; a < 8; a++) {
+          if (!ring[a] || lab[a]) continue; comps++; var st = [a]; lab[a] = comps;
+          while (st.length) {
+            var u = st.pop();
+            for (var b = 0; b < 8; b++) if (ring[b] && !lab[b] && Math.max(Math.abs(RING[u][0] - RING[b][0]), Math.abs(RING[u][1] - RING[b][1])) <= 1) { lab[b] = comps; st.push(b); }
+          }
+        }
+        if (comps === 1) { m[i] = 0; any = true; }
+      }
+      px = px.filter(function (q) { return m[q]; });
+      if (!any) break;
+    }
+    var offs = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1], node = new Uint8Array(n), visited = new Uint8Array(n);
+    function nbrs(q) { var o = []; for (var t = 0; t < 8; t++) { var j = q + offs[t]; if (m[j]) o.push(j); } return o; }
+    for (k = 0; k < px.length; k++) node[px[k]] = nbrs(px[k]).length !== 2 ? 1 : 0;
+    var paths = [];
+    function walk(path, prev, cur) {
+      while (true) {
+        var nx = -1, end = false, nb = nbrs(cur);
+        for (var t = 0; t < nb.length; t++) {
+          var u = nb[t]; if (u === prev) continue;
+          if (node[u]) { path.push(u); end = true; break; }
+          if (!visited[u]) { nx = u; break; }
+        }
+        if (end || nx < 0) break;
+        visited[nx] = 1; path.push(nx); prev = cur; cur = nx;
+      }
+      return path;
+    }
+    for (k = 0; k < px.length; k++) {
+      var s0 = px[k]; if (!node[s0]) continue;
+      var nb0 = nbrs(s0);
+      for (var t0 = 0; t0 < nb0.length; t0++) {
+        var t = nb0[t0];
+        if (node[t]) { if (s0 < t) paths.push([s0, t]); continue; }
+        if (visited[t]) continue;
+        visited[t] = 1; paths.push(walk([s0, t], s0, t));
+      }
+    }
+    for (k = 0; k < px.length; k++) {
+      var s2 = px[k]; if (node[s2] || visited[s2]) continue;
+      visited[s2] = 1; paths.push(walk([s2], -1, s2));
+    }
+    return paths.filter(function (p) { return p.length >= 2; }).map(function (p) {
+      return p.map(function (q) { return [q % W, (q / W) | 0]; });
+    });
+  }
+
+  /* ------------------------------------------------------------------ polyline tools */
+  function pathLen(p) { var L = 0; for (var i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+
+  function resample(pts, step) {
+    var out = [[pts[0][0], pts[0][1]]], px = pts[0][0], py = pts[0][1], carry = step, i, qx, qy, dx, dy, d, t;
+    for (i = 1; i < pts.length; i++) {
+      qx = pts[i][0]; qy = pts[i][1]; dx = qx - px; dy = qy - py; d = Math.hypot(dx, dy);
+      while (d >= carry && d > 0) {
+        t = carry / d; px += dx * t; py += dy * t; out.push([px, py]);
+        dx = qx - px; dy = qy - py; d = Math.hypot(dx, dy); carry = step;
+      }
+      carry -= d; px = qx; py = qy;
+    }
+    var last = pts[pts.length - 1], lo = out[out.length - 1];
+    if (Math.hypot(last[0] - lo[0], last[1] - lo[1]) > step * 0.35) out.push([last[0], last[1]]);
+    else if (out.length > 1) out[out.length - 1] = [last[0], last[1]];
+    return out;
+  }
+
+  function smooth1(vals, sigma) {
+    var n = vals.length; if (sigma < 0.01 || n < 3) return vals;
+    var r = Math.ceil(2.5 * sigma), w = [], k, i, out = new Array(n), re, sx, sw, ww;
+    for (k = 0; k <= r; k++) w.push(Math.exp(-k * k / (2 * sigma * sigma)));
+    for (i = 0; i < n; i++) {
+      re = Math.min(r, i, n - 1 - i); sx = 0; sw = 0;
+      for (k = -re; k <= re; k++) { ww = w[Math.abs(k)]; sx += ww * vals[i + k]; sw += ww; }
+      out[i] = sx / sw;
+    }
+    return out;
+  }
+  function smoothPoly(pts, sigma) {
+    if (sigma < 0.01 || pts.length < 3) return pts;
+    var xs = smooth1(pts.map(function (p) { return p[0]; }), sigma), ys = smooth1(pts.map(function (p) { return p[1]; }), sigma);
+    return pts.map(function (_, i) { return [xs[i], ys[i]]; });
+  }
+
+  function rdp(pts, eps) {
+    var n = pts.length; if (n < 3) return pts;
+    var keep = new Uint8Array(n), st = [[0, n - 1]]; keep[0] = keep[n - 1] = 1;
+    while (st.length) {
+      var seg = st.pop(), a = seg[0], b = seg[1], ax = pts[a][0], ay = pts[a][1], dx = pts[b][0] - ax, dy = pts[b][1] - ay;
+      var L = Math.sqrt(dx * dx + dy * dy) || 1e-9, dm = 0, im = -1;
+      for (var i = a + 1; i < b; i++) { var d = Math.abs(dy * (pts[i][0] - ax) - dx * (pts[i][1] - ay)) / L; if (d > dm) { dm = d; im = i; } }
+      if (im > 0 && dm > eps) { keep[im] = 1; st.push([a, im], [im, b]); }
+    }
+    return pts.filter(function (_, i) { return keep[i]; });
+  }
+
+  /* join collinear reflector pieces whose ends face each other across a small gap (same polarity only) */
+  function bridge(paths, signs, gap, minPiece) {
+    var np = paths.length;
+    if (gap <= 0 || np < 2) return { paths: paths, signs: signs };
+    var info = new Array(2 * np), pi, e, id, id2;
+    minPiece = minPiece || 0;
+    function endInfo(p, end) {
+      var n = p.length, a, b;
+      if (end === 0) { a = p[0]; b = p[Math.min(n - 1, 8)]; } else { a = p[n - 1]; b = p[Math.max(0, n - 9)]; }
+      var tx = a[0] - b[0], ty = a[1] - b[1], L = Math.hypot(tx, ty);
+      if (L < 1e-6) return null;
+      return { x: a[0], y: a[1], tx: tx / L, ty: ty / L };
+    }
+    for (pi = 0; pi < np; pi++) {
+      var short = pathLen(paths[pi]) < minPiece;
+      for (e = 0; e < 2; e++) info[2 * pi + e] = short ? null : endInfo(paths[pi], e);
+    }
+    var cell = Math.max(4, gap), grid = {};
+    function key(cx, cy) { return cx * 100003 + cy; }
+    for (id = 0; id < 2 * np; id++) {
+      var f = info[id]; if (!f) continue;
+      var kk = key(Math.floor(f.x / cell), Math.floor(f.y / cell));
+      (grid[kk] || (grid[kk] = [])).push(id);
+    }
+    var cands = [];
+    for (id = 0; id < 2 * np; id++) {
+      var a = info[id]; if (!a) continue;
+      var cx = Math.floor(a.x / cell), cy = Math.floor(a.y / cell);
+      for (var gx = cx - 1; gx <= cx + 1; gx++) for (var gy = cy - 1; gy <= cy + 1; gy++) {
+        var lst = grid[key(gx, gy)]; if (!lst) continue;
+        for (var q = 0; q < lst.length; q++) {
+          id2 = lst[q]; if (id2 <= id || (id2 >> 1) === (id >> 1)) continue;
+          var b = info[id2];
+          if (signs[id >> 1] !== signs[id2 >> 1]) continue;
+          var dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+          if (dist > gap) continue;
+          var along = dx * a.tx + dy * a.ty, perp = Math.abs(dx * a.ty - dy * a.tx);
+          var along2 = -(dx * b.tx + dy * b.ty), perp2 = Math.abs(dx * b.ty - dy * b.tx);
+          if (along < -0.5 || along2 < -0.5) continue;
+          if (perp > Math.max(2.5, 0.25 * along) || perp2 > Math.max(2.5, 0.25 * along2)) continue;
+          if (a.tx * b.tx + a.ty * b.ty > -0.9) continue;
+          cands.push([dist + 2 * (perp + perp2), id, id2]);
+        }
+      }
+    }
+    cands.sort(function (u, v) { return u[0] - v[0]; });
+    var link = new Int32Array(2 * np).fill(-1), uf = new Int32Array(np), t;
+    for (t = 0; t < np; t++) uf[t] = t;
+    function find(x) { while (uf[x] !== x) { uf[x] = uf[uf[x]]; x = uf[x]; } return x; }
+    for (t = 0; t < cands.length; t++) {
+      var A = cands[t][1], B = cands[t][2];
+      if (link[A] >= 0 || link[B] >= 0) continue;
+      var ra = find(A >> 1), rb = find(B >> 1); if (ra === rb) continue;
+      link[A] = B; link[B] = A; uf[ra] = rb;
+    }
+    var done = new Uint8Array(np), outP = [], outS = [];
+    for (pi = 0; pi < np; pi++) {
+      if (done[pi]) continue;
+      var cur = pi, leave = 0, guard = 0;
+      while (link[2 * cur + leave] >= 0 && guard++ < np) { var pp = link[2 * cur + leave]; cur = pp >> 1; leave = (pp & 1) ^ 1; }
+      var pts = [], sg = 0, start = cur, from = leave;
+      guard = 0;
+      while (guard++ <= np) {
+        done[cur] = 1;
+        var P0 = paths[cur], seq = from === 0 ? P0 : P0.slice().reverse();
+        for (var z = 0; z < seq.length; z++) pts.push(seq[z]);
+        sg += signs[cur] * P0.length;
+        var out = from ^ 1, nxt = link[2 * cur + out];
+        if (nxt < 0) break;
+        cur = nxt >> 1; from = nxt & 1;
+        if (done[cur]) break;
+      }
+      outP.push(pts); outS.push(sg >= 0 ? 1 : -1);
+    }
+    return { paths: outP, signs: outS };
+  }
+
+  /* move every vertex along its normal to the true reflector peak (or trough) of the native-resolution image */
+  function snap(pts, field, FW, FH, sign, R, sp) {
+    var n = pts.length; if (n < 4) return pts;
+    var nx = new Float32Array(n), ny = new Float32Array(n), tx = new Float32Array(n), ty = new Float32Array(n), i, j0, j1, L;
+    var win = Math.max(3, Math.round(4 / Math.max(sp / 1.5, 0.2)));
+    for (i = 0; i < n; i++) {
+      j0 = Math.max(0, i - win); j1 = Math.min(n - 1, i + win);
+      var dx = pts[j1][0] - pts[j0][0], dy = pts[j1][1] - pts[j0][1]; L = Math.hypot(dx, dy) || 1;
+      tx[i] = dx / L; ty[i] = dy / L; nx[i] = -ty[i]; ny[i] = tx[i];
+    }
+    var stepT = 0.5, K = Math.round(2 * R / stepT) + 1, off = new Array(n), prof = new Float32Array(K), k, s, t, sum, bk, bv;
+    for (i = 0; i < n; i++) {
+      bv = -1e9; bk = (K - 1) / 2;
+      for (k = 0; k < K; k++) {
+        t = -R + k * stepT; sum = 0;
+        for (s = -2; s <= 2; s++) sum += bilinear(field, pts[i][0] + nx[i] * t + tx[i] * s * sp, pts[i][1] + ny[i] * t + ty[i] * s * sp, FW, FH);
+        prof[k] = sign * sum / 5; if (prof[k] > bv) { bv = prof[k]; bk = k; }
+      }
+      var delta = 0;
+      if (bk > 0 && bk < K - 1) { var den = prof[bk - 1] - 2 * prof[bk] + prof[bk + 1]; if (den < -1e-9) delta = clamp(0.5 * (prof[bk - 1] - prof[bk + 1]) / den, -0.5, 0.5); }
+      off[i] = -R + (bk + delta) * stepT;
+    }
+    off = smooth1(off, 3);
+    var out = new Array(n);
+    for (i = 0; i < n; i++) out[i] = [pts[i][0] + nx[i] * off[i], pts[i][1] + ny[i] * off[i]];
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ refine */
+  function refine(P, T, o, full) {
+    var OW = full ? full.W : P.W, OH = full ? full.H : P.H, sc = P.W / OW;
+    var field = full ? full.gn : P.gn, i, k, p;
+    var paths = T.paths, W = P.W, H = P.H;
+    var signs = paths.map(function (pa) {
+      var s = 0; for (var q = 0; q < pa.length; q++) s += T.sgn[pa[q][1] * W + pa[q][0]]; return s >= 0 ? 1 : -1;
+    });
+    var br = bridge(paths, signs, o.gap, o.minLen * 0.4);
+    paths = br.paths; signs = br.signs;
+    var items = [], dropped = { frame: 0, chaotic: 0, short: 0 };
+    for (i = 0; i < paths.length; i++) {
+      p = paths[i]; if (pathLen(p) < o.minLen * 0.8) { dropped.short++; continue; }
+      if (o.frame && isGraphic(p)) { dropped.frame++; continue; }
+      var st = 0, ch = 0; for (k = 0; k < p.length; k++) { st += T.s[p[k][1] * W + p[k][0]]; ch += P.ten.coh[p[k][1] * W + p[k][0]]; }
+      if (o.cohMin && ch / p.length < o.cohMin) { dropped.chaotic++; continue; }
+      items.push({ raw: p, sign: signs[i], str: st / p.length, coh: ch / p.length });
+    }
+    var sigO = o.smooth * OW / 1200, eps = clamp(0.2 + 0.05 * sigO, 0.2, 1.5), polys = [];
+    items.forEach(function (it) {
+      var pts = resample(it.raw, 1);
+      pts = smoothPoly(pts, 1.5);
+      pts = pts.map(function (q) { return [(q[0] + 0.5) / sc - 0.5, (q[1] + 0.5) / sc - 0.5]; });
+      pts = resample(pts, 1);
+      if (o.snap) pts = snap(pts, field, OW, OH, it.sign, Math.max(1.5, 1.6 / sc), 1.5);
+      pts = smoothPoly(pts, sigO);
+      pts = rdp(pts, eps);
+      if (pts.length >= 2) polys.push({ pts: pts, sign: it.sign, str: it.str });
+    });
+    if (o.single) { var before = polys.length; polys = suppressFlanks(polys, clamp(P.period, 5, 24) / sc); dropped.flank = before - polys.length; }
+    var isHz = null;
+    if (o.hzLen != null) {
+      /* two tiers. Horizons = detail pieces that line up end to end (same polarity, same direction, across a wider gap),
+         joined into one long smooth line; kept when long and strong enough. Pieces that became part of a horizon leave the
+         detail tier, so nothing is drawn twice. */
+      var hl = o.hzLen * OW, hs = o.hzStr == null ? 0 : o.hzStr, hg = (o.hzGap == null ? 0.03 : o.hzGap) * OW;
+      var hp = polys.map(function (pl, id) { return pl.pts.map(function (q) { return [q[0], q[1], id]; }); });
+      var hb = bridge(hp, polys.map(function (pl) { return pl.sign; }), hg, 0.012 * OW), used = new Uint8Array(polys.length), horizons = [];
+      hb.paths.forEach(function (pp, bi) {
+        var ids = {}, tl = 0, ts = 0, nPieces = 0;
+        pp.forEach(function (q) { if (!ids[q[2]]) { ids[q[2]] = 1; nPieces++; var pl = polys[q[2]]; tl += pl.len || pathLen(pl.pts); ts += pl.str * (pl.len || pathLen(pl.pts)); } });
+        var L = pathLen(pp);
+        if (L < hl || ts / Math.max(tl, 1) < hs) return;
+        var pts = resample(pp.map(function (q) { return [q[0], q[1]]; }), 1);
+        pts = smoothPoly(pts, Math.max(sigO, 1) * (o.hzSmooth == null ? 2 : o.hzSmooth)); pts = rdp(pts, eps * 1.5);
+        if (pts.length < 2) return;
+        Object.keys(ids).forEach(function (k) { used[k] = 1; });
+        horizons.push({ pts: pts, sign: hb.signs[bi], str: ts / Math.max(tl, 1), tier: 'horizon' });
+      });
+      polys = polys.filter(function (pl, id) { return !used[id]; }).map(function (pl) { pl.tier = 'detail'; return pl; }).concat(horizons);
+      isHz = function (pl) { return pl.tier === 'horizon'; };
+    }
+    var res = analyze(polys, { OW: OW, OH: OH, sc: sc, P: P, dipThr: o.dipThr == null ? 8 : o.dipThr, isHz: isHz, facCoh: o.facCoh, facFree: o.facFree });
+    /* facies-dependent keep rules for the detail tier: reflection-free zones are blank by definition, and each facies can
+       carry its own minimum line strength (o.facMin = [parallel, divergent, prograding, chaotic, free]) */
+    var fm = o.facMin || [0, 0, 0, 0, 0], nDrop = 0;
+    res.polys = res.polys.filter(function (pl) {
+      if (pl.tier === 'horizon') return true;
+      var keep = !(o.dropFree !== false && pl.facies === 4) && pl.str >= (fm[pl.facies] || 0); if (!keep) nDrop++; return keep;
+    });
+    dropped.facies = nDrop;
+    res.meta = { OW: OW, OH: OH, sc: sc, dropped: dropped };
+    return res;
+  }
+
+  /* one line per reflector: a wavelet makes a peak ridge flanked by weaker trough ridges about half a period away.
+     Keep the stronger of an opposite-polarity pair that runs side by side. */
+  function suppressFlanks(polys, Tpx) {
+    var lo = 0.25 * Tpx, hi = 0.8 * Tpx, cell = Math.max(4, hi), grid = {}, kept = [];
+    function key(cx, cy) { return cx * 100003 + cy; }
+    var order = polys.slice().sort(function (a, b) { return b.str - a.str; });
+    order.forEach(function (pl) {
+      var pts = pl.pts, hit = 0, tot = 0, q, i, lst, z, d;
+      var smp = resample(pts, 2);
+      for (q = 0; q < smp.length; q++) {
+        var cx = Math.floor(smp[q][0] / cell), cy = Math.floor(smp[q][1] / cell), found = false;
+        for (var gx = cx - 1; gx <= cx + 1 && !found; gx++) for (var gy = cy - 1; gy <= cy + 1 && !found; gy++) {
+          lst = grid[key(gx, gy)]; if (!lst) continue;
+          for (z = 0; z < lst.length; z++) {
+            if (lst[z][2] === pl.sign) continue;
+            d = Math.hypot(lst[z][0] - smp[q][0], lst[z][1] - smp[q][1]);
+            if (d >= lo && d <= hi) { found = true; break; }
+          }
+        }
+        tot++; if (found) hit++;
+      }
+      if (tot && hit / tot >= 0.5) return;
+      kept.push(pl);
+      for (q = 0; q < smp.length; q++) { var k2 = key(Math.floor(smp[q][0] / cell), Math.floor(smp[q][1] / cell)); (grid[k2] || (grid[k2] = [])).push([smp[q][0], smp[q][1], pl.sign]); }
+    });
+    return kept;
+  }
+
+  /* frames, ruler ticks, scale bars and inset boxes are drawn pixel-straight and axis-aligned; reflectors never are */
+  function isGraphic(p) {
+    var L = pathLen(p); if (L < 45) return false;
+    var a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
+    if (ch < 0.92 * L) return false;
+    var dev = 0;
+    for (var q = 0; q < p.length; q++) dev = Math.max(dev, Math.abs(dy * (p[q][0] - a[0]) - dx * (p[q][1] - a[1])) / ch);
+    var ang = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+    if (ang > 86) return L >= 40 && dev <= 3;                    // vertical rulers, frame sides, inset-box sides
+    return ang < 2 && L >= 60 && dev <= 1.2;                     // horizontal frame tops, scale bars, inset-box tops
+  }
+
+  /* ------------------------------------------------------------------ geology */
+  function dipOf(tx, ty) { var a = Math.atan2(ty, tx); if (a > Math.PI / 2) a -= Math.PI; else if (a <= -Math.PI / 2) a += Math.PI; return a; }
+
+  function analyze(polys, ctx) {
+    var OW = ctx.OW, OH = ctx.OH, sc = ctx.sc, P = ctx.P, i, k, j;
+    var step = Math.max(2, OW / 500);
+    polys.forEach(function (pl) {
+      var L = pathLen(pl.pts), a = pl.pts[0], b = pl.pts[pl.pts.length - 1], chord = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      pl.len = L; pl.tort = L / chord;
+      var sm = resample(pl.pts, step), n = sm.length, ang = new Float32Array(n), sx = 0, sy = 0;
+      for (var q = 0; q < n; q++) {
+        var q0 = Math.max(0, q - 2), q1 = Math.min(n - 1, q + 2), tx = sm[q1][0] - sm[q0][0], ty = sm[q1][1] - sm[q0][1];
+        ang[q] = n > 1 ? dipOf(tx, ty) : 0; sx += Math.cos(2 * ang[q]); sy += Math.sin(2 * ang[q]);
+      }
+      pl.smp = sm; pl.ang = ang; pl.dip = 0.5 * Math.atan2(sy, sx);        // radians, apparent, + = descending to the right
+      var mid = sm[Math.floor(n / 2)]; pl.mid = mid;
+    });
+    /* --- facies grid --- */
+    var cs = Math.max(24, Math.round(OW / 40)), gw = Math.ceil(OW / cs), gh = Math.ceil(OH / cs), nc = gw * gh;
+    var cLen = new Float32Array(nc), cC = new Float32Array(nc), cS = new Float32Array(nc);
+    polys.forEach(function (pl) {
+      for (var q = 0; q < pl.smp.length; q++) {
+        var cx = clamp(Math.floor(pl.smp[q][0] / cs), 0, gw - 1), cy = clamp(Math.floor(pl.smp[q][1] / cs), 0, gh - 1), id = cy * gw + cx;
+        cLen[id] += step; cC[id] += Math.cos(2 * pl.ang[q]) * step; cS[id] += Math.sin(2 * pl.ang[q]) * step;
+      }
+    });
+    /* facies come from the image's own structure tensor, not from the traced lines, so they do not change with
+       Detail or Shortest line. Per cell: coherence (are reflectors laterally continuous), orientation consistency R
+       (do they share one dip), mean dip, and energy. */
+    var cohC = new Float32Array(nc), enC = new Float32Array(nc), cnt = new Float32Array(nc), tC = new Float32Array(nc), tS = new Float32Array(nc), tW = new Float32Array(nc), W = P.W, H = P.H, x, y;
+    var ccw = cs * sc, bgG = percentile(P.gray, 0.97);                       // raw amplitude about the background level (not AGC'd, so a blank zone stays blank)
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var id2 = clamp(Math.floor(y / ccw), 0, gh - 1) * gw + clamp(Math.floor(x / ccw), 0, gw - 1), pi = y * W + x, wq = P.ten.coh[pi];
+      cohC[id2] += wq; enC[id2] += Math.abs(P.gray[pi] - bgG); cnt[id2]++; tC[id2] += P.ten.c2[pi] * wq; tS[id2] += P.ten.s2[pi] * wq; tW[id2] += wq;
+    }
+    var cls = new Uint8Array(nc), dipThrDeg = ctx.dipThr, cdom = new Float32Array(nc), cR = new Float32Array(nc);
+    for (i = 0; i < nc; i++) if (cnt[i]) { cohC[i] /= cnt[i]; enC[i] /= cnt[i]; }
+    var live = []; for (i = 0; i < nc; i++) if (cnt[i] && enC[i] > 0.02) live.push(enC[i]); live.sort(function (a, b) { return a - b; });
+    var enMed = live.length ? live[Math.floor(live.length / 2)] : 1, freeThr = (ctx.facFree == null ? 0.4 : ctx.facFree) * enMed, cohThr = ctx.facCoh == null ? 0.37 : ctx.facCoh;
+    for (i = 0; i < nc; i++) {
+      var Rr = tW[i] > 0 ? Math.hypot(tC[i], tS[i]) / tW[i] : 0, thg = 0.5 * Math.atan2(tS[i], tC[i]) * 180 / Math.PI, dipDeg = 90 - Math.abs(thg);
+      cdom[i] = thg; cR[i] = Rr;
+      if (enC[i] < freeThr) cls[i] = 4;                                    // reflection-free: amplitude far below the section's typical level
+      else if (cohC[i] < cohThr || Rr < 0.8) cls[i] = 3;                      // chaotic / discontinuous: low coherence or scattered orientation
+      else if (dipDeg >= dipThrDeg && Rr >= 0.95) cls[i] = 2;              // prograding: consistent, clearly dipping reflectors
+      else if (Rr < 0.95) cls[i] = 1;                                      // divergent / wavy: dip changes across the cell
+      else cls[i] = 0;                                                     // parallel / subparallel
+    }
+    var cls2 = new Uint8Array(cls);                                      // 3x3 majority filter
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
+      var votes = [0, 0, 0, 0, 0];
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= gh || xx >= gw) continue; votes[cls[yy * gw + xx]]++;
+      }
+      var c0 = cls[y * gw + x], bc = c0; for (k = 0; k < 5; k++) if (votes[k] > votes[bc]) bc = k;
+      cls2[y * gw + x] = votes[bc] > votes[c0] ? bc : c0;
+    }
+    cls = cls2;
+    /* --- regional orientation (3x3 cells) for fault test --- */
+    var rdom = new Float32Array(nc), rR = new Float32Array(nc);
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
+      var sc2 = 0, ss2 = 0, sl = 0;
+      for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) {
+        var y3 = y + dy2, x3 = x + dx2; if (y3 < 0 || x3 < 0 || y3 >= gh || x3 >= gw) continue;
+        var i3 = y3 * gw + x3; sc2 += cC[i3]; ss2 += cS[i3]; sl += cLen[i3];
+      }
+      rdom[y * gw + x] = 0.5 * Math.atan2(ss2, sc2); rR[y * gw + x] = sl > 0 ? Math.hypot(sc2, ss2) / sl : 0;
+    }
+    function cellOf(pt) { return clamp(Math.floor(pt[1] / cs), 0, gh - 1) * gw + clamp(Math.floor(pt[0] / cs), 0, gw - 1); }
+    /* --- strength / continuity classes --- */
+    var strs = polys.map(function (p) { return p.str; }).sort(function (a, b) { return a - b; });
+    var s33 = strs[Math.floor(strs.length * 0.33)] || 0, s66 = strs[Math.floor(strs.length * 0.66)] || 0;
+    polys.forEach(function (pl, idx) {
+      pl.id = idx + 1;
+      pl.cont = pl.len >= 0.25 * OW ? 2 : pl.len >= 0.08 * OW ? 1 : 0;       // high / medium / low lateral continuity
+      pl.amp = pl.str >= s66 ? 2 : pl.str >= s33 ? 1 : 0;                      // relative amplitude within this section
+      pl.facies = cls[cellOf(pl.mid)];
+      pl.role = 'reflector';
+      var steep = Math.abs(pl.dip) >= 35 * Math.PI / 180, off = 0, tot = 0;
+      for (var q = 0; q < pl.smp.length; q++) {
+        var ci = cellOf(pl.smp[q]); if (rR[ci] < 0.6) continue; tot++;
+        var d = Math.abs(pl.ang[q] - rdom[ci]); d = Math.min(d, Math.PI - d); if (d >= 30 * Math.PI / 180) off++;
+      }
+      if (steep && pl.len >= Math.max(40, 0.04 * OW) && pl.tort < 1.3 && tot > 0 && off / tot >= 0.6) pl.role = 'fault';
+      pl.term = { onlap: 0, downlap: 0, toplap: 0, truncation: 0 };
+    });
+    /* --- reflection terminations --- */
+    var Rt = clamp(0.006 * OW, 4, 14), gc = Math.max(6, Rt * 2), grid = {};
+    function gk(cx, cy) { return cx * 100003 + cy; }
+    var isHz = ctx.isHz || function () { return true; };
+    polys.forEach(function (pl, pi) {
+      if (!isHz(pl)) return;
+      for (var q = 3; q < pl.smp.length - 3; q++) {
+        var kk = gk(Math.floor(pl.smp[q][0] / gc), Math.floor(pl.smp[q][1] / gc)); (grid[kk] || (grid[kk] = [])).push([pi, q]);
+      }
+    });
+    var terms = [], border = 0.01 * OW;
+    polys.forEach(function (pl, pi) {
+      var sm = pl.smp, n = sm.length; if (n < 7 || pl.role === 'fault' || !isHz(pl)) return;
+      [0, n - 1].forEach(function (e) {
+        var a = sm[e], b = sm[e === 0 ? Math.min(n - 1, 6) : Math.max(0, n - 7)], body = sm[e === 0 ? Math.min(n - 1, 12) : Math.max(0, n - 13)];
+        if (a[0] < border || a[1] < border || a[0] > OW - border || a[1] > OH - border) return;
+        var tx = a[0] - b[0], ty = a[1] - b[1], tl = Math.hypot(tx, ty); if (tl < 1e-6) return; tx /= tl; ty /= tl;
+        var cx = Math.floor(a[0] / gc), cy = Math.floor(a[1] / gc), bestD = 1e9, bj = -1, bq = -1;
+        for (var gx = cx - 1; gx <= cx + 1; gx++) for (var gy = cy - 1; gy <= cy + 1; gy++) {
+          var lst = grid[gk(gx, gy)]; if (!lst) continue;
+          for (var z = 0; z < lst.length; z++) {
+            if (lst[z][0] === pi) continue;
+            var dd = Math.hypot(polys[lst[z][0]].smp[lst[z][1]][0] - a[0], polys[lst[z][0]].smp[lst[z][1]][1] - a[1]);
+            if (dd < bestD) { bestD = dd; bj = lst[z][0]; bq = lst[z][1]; }
+          }
+        }
+        if (bj < 0 || bestD > Rt) return;
+        var tg = polys[bj]; if (tg.role === 'fault') return;
+        var u0 = tg.smp[Math.max(0, bq - 3)], u1 = tg.smp[Math.min(tg.smp.length - 1, bq + 3)], ux = u1[0] - u0[0], uy = u1[1] - u0[1], ul = Math.hypot(ux, uy) || 1;
+        ux /= ul; uy /= ul; if (ux < 0) { ux = -ux; uy = -uy; }
+        var A = Math.acos(clamp(Math.abs(tx * ux + ty * uy), 0, 1)) * 180 / Math.PI; if (A < 10) return;
+        var tp = tg.smp[bq], ddx = tp[0] - a[0], ddy = tp[1] - a[1], dl = Math.hypot(ddx, ddy);
+        if (dl > 1.5 && (tx * ddx + ty * ddy) / dl < 0.3) return;
+        var vx = body[0] - tp[0], vy = body[1] - tp[1], above = (ux * vy - uy * vx) < 0;
+        var dipT = Math.abs(dipOf(tx, ty)), dipU = Math.abs(dipOf(ux, uy)), type;
+        if (above) type = dipU >= dipT ? 'onlap' : 'downlap'; else type = A <= 20 ? 'toplap' : 'truncation';
+        pl.term[type]++; tg.term[type]++;
+        terms.push({ x: a[0], y: a[1], type: type, from: pl.id, to: tg.id, angle: A });
+        pl.endTerm = (pl.endTerm || []).concat([type]);
+      });
+    });
+    /* --- roles: sequence boundary / downlap (flooding) surface candidates, as drawn in the deck legend --- */
+    polys.forEach(function (pl) {
+      if (pl.role === 'fault' || !isHz(pl)) return;
+      var t = pl.term, below = t.toplap + t.truncation;
+      if (pl.len < 0.15 * OW) return;
+      if (below >= 2 || (below >= 1 && t.onlap >= 1) || t.onlap >= 3) pl.role = 'seqBoundary';
+      else if (t.downlap >= 3) pl.role = 'floodingSurface';
+    });
+    var counts = [0, 0, 0, 0, 0];
+    for (i = 0; i < nc; i++) counts[cls[i]]++;
+    return { polys: polys, facies: { cs: cs, gw: gw, gh: gh, cls: cls }, terms: terms, facCounts: counts, names: FACIES };
+  }
+
+
+  /* ------------------------------------------------------------------ technical selector */
+  /* Fine-scale ridge candidates are scored by a small logistic model whose inputs are geological variables:
+     ridge strength at fine and coarse scale, coherence (lateral continuity), local orientation consistency R,
+     agreement between the ridge and the local dip, relative amplitude, dip magnitude, candidate density
+     and the length of the connected candidate. The weights come from a hand-refined reference (see eval/train_selector.py). */
+  var TECH_FEATURES = ['rf', 'rc', 'coh', 'R', 'align', 'en', 'dip', 'dens', 'clen', 'sign', 'rf_coh', 'rf_R', 'rf_align', 'dark', 'gn'];
+  var TECH_MODEL = {"names":["rf","rc","coh","R","align","en","dip","dens","clen","sign","rf_coh","rf_R","rf_align","dark","gn"],"mu":[0.8172287344932556,0.0,0.5054357051849365,0.9555303454399109,0.790235698223114,0.8950639367103577,0.20380651950836182,0.3155190944671631,8.574435234069824,0.06841682642698288,0.4397422969341278,0.7854942083358765,0.6973015069961548,0.27668631076812744,-0.13530851900577545],"sd":[0.4514307975769043,9.999999974752427e-07,0.17788276076316833,0.06551586836576462,0.4050165116786957,0.23638120293617249,0.21884171664714813,0.040624406188726425,5.104069232940674,0.9982535243034363,0.3439709544181824,0.4460810720920563,0.5305777788162231,0.22638638317584991,1.1227325201034546],"w":[0.5562629103660583,0.0,0.16755516827106476,0.046348363161087036,-0.031431134790182114,0.15559345483779907,-0.06271503120660782,0.3405631482601166,0.18547259271144867,-0.006318455561995506,-0.6371099948883057,0.3633599579334259,-0.05456448346376419,1.847235083580017,0.2044662982225418],"b":0.250250905752182,"cfg":{"svf":0.075,"suf":0.2,"nOrient":12,"floor":0.2,"noCoarse":true},"floor":0.09267851134273072};
+
+  function dilate3(a, W, H) {
+    var n = W * H, t = new Float32Array(n), o = new Float32Array(n), x, y, i, m;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; m = a[i]; if (x > 0 && a[i - 1] > m) m = a[i - 1]; if (x < W - 1 && a[i + 1] > m) m = a[i + 1]; t[i] = m; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; m = t[i]; if (y > 0 && t[i - W] > m) m = t[i - W]; if (y < H - 1 && t[i + W] > m) m = t[i + W]; o[i] = m; }
+    return o;
+  }
+
+  /* candidates: non-maximum suppression of the fine bank, then the feature vector of each candidate */
+  function techCandidates(P, Rf, Rc, floorFrac) {
+    var W = P.W, H = P.H, n = W * H, T = P.ten, i, x, y, q, B = Math.max(5, Math.round(0.012 * W));
+    var sf = Float32Array.from(Rf.rmax), sc = Rc ? Float32Array.from(Rc.rmax) : null;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (x < B || y < B || x >= W - B || y >= H - B) { sf[y * W + x] = 0; if (sc) sc[y * W + x] = 0; }
+    var nf = percentile(sf, 0.9) + 1e-9, nc = sc ? percentile(sc, 0.9) + 1e-9 : 1, floor = (floorFrac == null ? 0.2 : floorFrac) * nf, NO = Rf.NO;
+    var cs = [], sn = [];
+    for (i = 0; i < NO; i++) { cs.push(Math.cos(Math.PI * i / NO)); sn.push(Math.sin(Math.PI * i / NO)); }
+    var cand = new Uint8Array(n), list = [], ob, vx, vy, v, a1, a2, flat;
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+      i = y * W + x; v = sf[i]; if (v <= floor) continue;
+      ob = Rf.best[i]; vx = -sn[ob]; vy = cs[ob];
+      a1 = sf[Math.round(y + vy) * W + Math.round(x + vx)]; a2 = sf[Math.round(y - vy) * W + Math.round(x - vx)];
+      if (v >= a1 && v >= a2) { cand[i] = 1; list.push(i); }
+    }
+    var nco = list.length, scd = sc ? dilate3(sc, W, H) : null, candF = new Float32Array(n);
+    for (q = 0; q < nco; q++) candF[list[q]] = 1;
+    var dens = blurG(candF, W, H, 5, 5);
+    /* connected length at a mid threshold (5x5 neighbourhood), so a long weak line still counts as long */
+    var mid = 0.5 * nf, seen = new Uint8Array(n), clen = new Float32Array(n), stack = [], comp, p, px, py, dy, dx, yy, xx, nb, c;
+    for (q = 0; q < nco; q++) {
+      i = list[q]; if (seen[i] || sf[i] < mid) continue;
+      comp = []; stack.length = 0; stack.push(i); seen[i] = 1;
+      while (stack.length) {
+        p = stack.pop(); comp.push(p); px = p % W; py = (p / W) | 0;
+        for (dy = -2; dy <= 2; dy++) { yy = py + dy; if (yy < 0 || yy >= H) continue;
+          for (dx = -2; dx <= 2; dx++) { xx = px + dx; if (xx < 0 || xx >= W) continue; nb = yy * W + xx; if (cand[nb] && !seen[nb] && sf[nb] >= mid) { seen[nb] = 1; stack.push(nb); } } }
+      }
+      for (c = 0; c < comp.length; c++) clen[comp[c]] = comp.length;
+    }
+    var NF = TECH_FEATURES.length, F = new Float32Array(nco * NF), idx = new Int32Array(nco), sg = new Int8Array(nco), rfn, coh, Rr, al, th;
+    for (q = 0; q < nco; q++) {
+      i = list[q]; idx[q] = i; ob = Rf.best[i]; th = Math.PI * ob / NO;
+      rfn = Math.min(sf[i] / nf, 4); coh = T.coh[i]; Rr = T.R[i];
+      al = -(Math.cos(2 * th) * T.c2[i] + Math.sin(2 * th) * T.s2[i]);               // 1 = ridge runs along the local dip
+      sg[q] = Rf.sgn[i];
+      var o = q * NF;
+      F[o] = rfn; F[o + 1] = scd ? Math.min(scd[i] / nc, 4) : 0; F[o + 2] = coh; F[o + 3] = Rr; F[o + 4] = al; F[o + 5] = Math.min(P.en[i], 3);
+      F[o + 6] = T.dip[i]; F[o + 7] = Math.min(dens[i], 1); F[o + 8] = Math.log(1 + Math.max(clen[i], 1)); F[o + 9] = sg[q];
+      F[o + 10] = rfn * coh; F[o + 11] = rfn * Rr; F[o + 12] = rfn * al;
+      F[o + 13] = 1 - P.gray[i]; F[o + 14] = Math.max(-3, Math.min(3, P.gn[i]));
+    }
+    return { idx: idx, F: F, NF: NF, n: nco, sgn: sg, nf: nf, nc: nc, floor: floor, W: W, H: H };
+  }
+
+  function techProb(C, model) {
+    var NF = C.NF, pr = new Float32Array(C.n), q, j, z, o, m = model.mu, s = model.sd, w = model.w;
+    for (q = 0; q < C.n; q++) {
+      o = q * NF; z = model.b;
+      for (j = 0; j < NF; j++) z += w[j] * (C.F[o + j] - m[j]) / s[j];
+      pr[q] = 1 / (1 + Math.exp(-z));
+    }
+    return pr;
+  }
+
+  /* hysteresis on the probabilities, then thin and vectorise. The result has the shape refine() expects. */
+  function techTrace(P, C, pr, o) {
+    var W = P.W, H = P.H, n = W * H, q, i, x, y, pl = o.pLow, ph = o.pHigh, minLen = o.minLen;
+    var weak = new Uint8Array(n), strong = new Uint8Array(n), s = new Float32Array(n), sg = new Int8Array(n);
+    var order = [];
+    for (q = 0; q < C.n; q++) { i = C.idx[q]; s[i] = pr[q]; sg[i] = C.sgn[q]; if (pr[q] >= pl) { weak[i] = 1; order.push(i); if (pr[q] >= ph) strong[i] = 1; } }
+    var seen = new Uint8Array(n), mask = new Uint8Array(n), stack = [], comp, hasStrong, p, px, py, dy, dx, yy, xx, nb, c, k;
+    for (k = 0; k < order.length; k++) {
+      i = order[k]; if (seen[i]) continue;
+      comp = []; hasStrong = false; stack.length = 0; stack.push(i); seen[i] = 1;
+      while (stack.length) {
+        p = stack.pop(); comp.push(p); if (strong[p]) hasStrong = true; px = p % W; py = (p / W) | 0;
+        for (dy = -2; dy <= 2; dy++) { yy = py + dy; if (yy < 0 || yy >= H) continue;
+          for (dx = -2; dx <= 2; dx++) { xx = px + dx; if (xx < 0 || xx >= W) continue; nb = yy * W + xx; if (weak[nb] && !seen[nb]) { seen[nb] = 1; stack.push(nb); } } }
+      }
+      if (hasStrong && comp.length >= minLen) for (c = 0; c < comp.length; c++) mask[comp[c]] = 1;
+    }
+    return { s: s, mask: mask, paths: vectorize(mask, W, H), sgn: sg };
+  }
+
+  /* one call: candidates -> probabilities -> hysteresis trace. Rf is the fine ridge bank. */
+  function technical(P, Rf, o) {
+    var C = techCandidates(P, Rf, null, o.floor), pr = techProb(C, o.model || TECH_MODEL);
+    var T = techTrace(P, C, pr, o); T.C = C; T.pr = pr; return T;
+  }
+
+  return {
+    technical: technical, TECH_FEATURES: TECH_FEATURES, techCandidates: techCandidates, techProb: techProb, techTrace: techTrace, setTechModel: function (m) { TECH_MODEL = m; }, getTechModel: function () { return TECH_MODEL; },
+    prepare: prepare, prepareFull: prepareFull, _blur: blurG, upsampleField: function (a, w, h, W, H) { var o = new Float32Array(W * H), x, y; for (y = 0; y < H; y++) for (x = 0; x < W; x++) o[y * W + x] = bilinear(a, (x + 0.5) * w / W - 0.5, (y + 0.5) * h / H - 0.5, w, h); return o; }, ridge: ridge, ridgeSetup: ridgeSetup, ridgeOrient: ridgeOrient, trace: trace, refine: refine, strength: strength,
+    bridge: bridge, vectorize: vectorize, resample: resample, smoothPoly: smoothPoly, rdp: rdp, pathLen: pathLen, snap: snap,
+    FACIES: FACIES
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAXWORK = 1800, MAXNAT = 4000;
+  var COL = { sb: '#2F63B8', fs: '#2E9460', fault: '#C2185B', ink: '#101820', red: '#D6341C',
+    term: { onlap: '#E8871E', downlap: '#12A3A3', toplap: '#8E44AD', truncation: '#B03A2E' },
+    fac: ['#5B8DB8', '#7FB069', '#E9A23B', '#B8514F', '#9AA5AB'] };
+  var ROLE_NAME = { reflector: 'Reflector', seqBoundary: 'Sequence boundary candidate', floodingSurface: 'Flooding surface candidate', fault: 'Fault candidate' };
+  var CONT_NAME = ['low', 'medium', 'high'], AMP_NAME = ['low', 'medium', 'high'];
+  var S = { C: null, pr: null, engine: 'tech', W0: 0, H0: 0, W: 0, H: 0, work: null, P: null, full: null, nat: null, ridge: null, ridgeKey: '', T: null, res: null, run: 0, name: 'section', sample: false, capped: false };
+  var DL = null;
+  try { document.body.setAttribute('data-engine', 'tech'); } catch (e) {}
+
+  function setStatus(t) { $('status').textContent = t; }
+
+  /* ---------- load ---------- */
+  function workW() { return +$('workSize').value || 800; }
+  function loadURL(url, isSample, name) {
+    var img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, MAXNAT / img.width), W0 = Math.round(img.width * k), H0 = Math.round(img.height * k);
+      var nat = document.createElement('canvas'); nat.width = W0; nat.height = H0;
+      var g = nat.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W0, H0); g.drawImage(img, 0, 0, W0, H0);
+      S.W0 = W0; S.H0 = H0; S.nat = nat; S.sample = !!isSample; S.capped = k < 1; S.rawW = img.width;
+      S.name = isSample ? 'sample-section' : (name || 'section');
+      prepareWork();
+    };
+    img.onerror = function () { setStatus('That file could not be read as an image. Try a PNG or JPG.'); };
+    img.src = url;
+  }
+  /* build the small working copy, show the image straight away, then do the heavy preparation */
+  async function prepareWork() {
+    if (!S.nat) return;
+    var run = ++S.run, W0 = S.W0, H0 = S.H0, ws = Math.min(1, workW() / W0), W = Math.round(W0 * ws), H = Math.round(H0 * ws), work = S.nat;
+    if (ws < 1) {
+      work = document.createElement('canvas'); work.width = W; work.height = H;
+      var wg = work.getContext('2d', { willReadFrequently: true }); wg.imageSmoothingQuality = 'high'; wg.drawImage(S.nat, 0, 0, W, H);
+    }
+    document.body.setAttribute('data-loaded', '1');
+    S.W = W; S.H = H; S.work = work; S.P = null; S.full = null; S.ridgeKey = ''; S.T = null; S.res = null;
+    $('inImg').src = work.toDataURL('image/jpeg', 0.9);
+    $('inMeta').textContent = (S.sample ? 'Sample · ' : '') + 'raw ' + W0 + ' × ' + H0 + ' px' + (ws < 1 ? ' · traced at ' + W + ' × ' + H : '') + (S.capped ? ' (scaled from ' + S.rawW + ')' : '');
+    updateExpLabels();
+    setStatus('Preparing…');
+    await new Promise(function (r) { var d = false; function go() { if (!d) { d = true; r(); } } requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 80); });
+    if (run !== S.run) return;
+    S.P = Core.prepare(toGray(work.getContext('2d').getImageData(0, 0, W, H).data, W * H), W, H);
+    analyse();
+  }
+  function toGray(d, n) {
+    var gr = new Float32Array(n);
+    for (var i = 0, p = 0; i < n; i++, p += 4) gr[i] = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+    return gr;
+  }
+  function loadFile(f) {
+    if (!f || !/^image\//.test(f.type)) { setStatus('Choose an image file (PNG or JPG).'); return; }
+    var fr = new FileReader();
+    fr.onload = function () { loadURL(fr.result, false, f.name); };
+    fr.readAsDataURL(f);
+  }
+
+  /* ---------- options and pipeline ---------- */
+  function isTech() { return $('engine').value === 'tech'; }
+  function techBank(per) { return { svf: Math.min(2.2, Math.max(0.9, 0.075 * per)), suf: Math.min(6, Math.max(2.5, 0.2 * per)) }; }
+  function opts() {
+    var per = S.P ? S.P.period : 8, sv = Math.min(4, Math.max(1, 0.2 * per)) * (+$('wav').value), k = S.W ? S.W / 1200 : 1;
+    if (isTech()) {
+      /* Detail d: probability gates and shortest piece. d=7 is the setting tuned on the Corel-refined sample (0.4 / 0.6). */
+      var d = +$('tdet').value, pl = 0.63 - 0.033 * d, kt = S.W ? S.W / 1811 : 1, tb = techBank(per);
+      var fm = [0, 0, 0, $('hideChaos').checked ? 9 : 0, 0];
+      return { tech: true, su: tb.suf, sv: tb.svf, polarity: 0, pLow: pl, pHigh: pl + 0.2, minLen: Math.max(3, Math.round((12 - 0.8 * d) * kt)), floor: 0.2,
+        gap: +$('gap').value * k, smooth: +$('smooth').value / 3, snap: $('snap').checked, single: false, frame: $('frame').checked, cohMin: 0, dipThr: 10,
+        hzLen: +$('hzLen').value / 100, hzGap: +$('hzGap').value / 100, hzStr: +$('hzStr').value, hzSmooth: +$('hzSm').value,
+        facCoh: +$('facCoh').value, facFree: +$('facFree').value, dropFree: $('dropFree').checked, facMin: fm };
+    }
+    return { sens: +$('sens').value, minLen: Math.max(6, +$('minlen').value * k), su: Math.max(2.5, +$('cont').value * k), sv: sv, polarity: +$('pol').value,
+      gap: +$('gap').value * k, smooth: +$('smooth').value, snap: $('snap').checked, single: $('single').checked,
+      frame: $('frame').checked, cohMin: +$('coh').value, dipThr: 10, gq: 0.6 };
+  }
+  /* ridge detection split across web workers (one slice of orientations each). Falls back to the main thread if workers are unavailable. */
+  var CORE_SRC = (document.getElementById('coreScript') || {}).textContent || '';
+  var WORKER_GLUE = 'self.onmessage=function(e){var d=e.data,P={W:d.W,H:d.H,gn:d.gn,ten:{coh:d.coh,c2:d.c2,s2:d.s2}},C=Core.ridgeSetup(P,d.o),n=d.W*d.H,rmax=new Float32Array(n),best=new Uint8Array(n),sgn=new Int8Array(n);for(var i=0;i<d.list.length;i++){Core.ridgeOrient(C,d.list[i],rmax,best,sgn);self.postMessage({t:"p"});}self.postMessage({t:"d",rmax:rmax,best:best,sgn:sgn},[rmax.buffer,best.buffer,sgn.buffer]);};';
+  var workerURL = null;
+  function ridgeAuto(P, o, hooks) {
+    var NO = o.nOrient || 12, nw = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, NO));
+    if (!CORE_SRC || typeof Worker === 'undefined' || typeof Blob === 'undefined' || window.__LD_NOWORKER) return Core.ridge(P, o, hooks);
+    return new Promise(function (resolve) {
+      var workers = [], parts = [], steps = 0, finished = false;
+      function stop() { workers.forEach(function (w) { try { w.terminate(); } catch (e) {} }); workers = []; }
+      function fallback() { if (finished) return; finished = true; stop(); resolve(Core.ridge(P, o, hooks)); }
+      function onMsg(e) {
+        var m = e.data; if (finished) return;
+        if (m.t === 'p') {
+          steps++; if (hooks.progress) hooks.progress(steps / NO);
+          if (hooks.cancelled && hooks.cancelled()) { finished = true; stop(); resolve(null); }
+          return;
+        }
+        parts.push(m);
+        if (parts.length < nw) return;
+        finished = true; stop();
+        var R = parts[0], i, p, n = R.rmax.length;
+        for (var q = 1; q < parts.length; q++) {
+          p = parts[q];
+          for (i = 0; i < n; i++) if (p.rmax[i] > R.rmax[i]) { R.rmax[i] = p.rmax[i]; R.best[i] = p.best[i]; R.sgn[i] = p.sgn[i]; }
+        }
+        resolve({ rmax: R.rmax, best: R.best, sgn: R.sgn, NO: NO });
+      }
+      try {
+        if (!workerURL) workerURL = URL.createObjectURL(new Blob([CORE_SRC + '\n' + WORKER_GLUE], { type: 'text/javascript' }));
+        for (var w = 0; w < nw; w++) {
+          var list = []; for (var oi = w; oi < NO; oi += nw) list.push(oi);
+          var wk = new Worker(workerURL); workers.push(wk);
+          wk.onmessage = onMsg; wk.onerror = fallback;
+          wk.postMessage({ W: P.W, H: P.H, gn: P.gn, coh: P.ten.coh, c2: P.ten.c2, s2: P.ten.s2, o: o, list: list });
+        }
+      } catch (err) { fallback(); }
+    });
+  }
+  async function analyse() {
+    if (!S.P) return;
+    var run = ++S.run, o = opts(), key = [o.tech ? 't' : 'c', o.su.toFixed(2), o.sv.toFixed(2), o.polarity].join('|');
+    if (S.ridgeKey !== key) {
+      $('bar').style.width = '0%';
+      var R = await ridgeAuto(S.P, { su: o.su, sv: o.sv, polarity: o.polarity, prior: true, nOrient: 12 }, {
+        progress: function (f) { $('bar').style.width = Math.round(f * 100) + '%'; setStatus('Tracing reflectors… ' + Math.round(f * 100) + '%'); },
+        cancelled: function () { return run !== S.run; }
+      });
+      if (!R || run !== S.run) return;
+      S.ridge = R; S.ridgeKey = key; S.C = null; S.pr = null;
+    }
+    $('bar').style.width = '100%';
+    setStatus(o.tech ? 'Scoring ridges with geological variables…' : 'Classifying reflectors…');
+    await new Promise(function (r) { setTimeout(r, 0); });
+    if (run !== S.run) return;
+    if (o.tech && !S.C) { S.C = Core.techCandidates(S.P, S.ridge, null, o.floor); S.pr = Core.techProb(S.C, Core.getTechModel()); }
+    retrace();
+  }
+  function retrace() {
+    if (!S.ridge) return;
+    var o = opts();
+    if (o.tech) { if (!S.C) return; S.T = Core.techTrace(S.P, S.C, S.pr, o); }
+    else S.T = Core.trace(S.P, S.ridge, { sens: o.sens, minLen: o.minLen, gq: o.gq, margin: Math.max(5, Math.round(0.012 * S.P.W)) });
+    rerefine();
+  }
+  function rerefine() {
+    if (!S.T) return;
+    S.res = Core.refine(S.P, S.T, opts(), S.full);
+    show();
+  }
+  function setEngine() {
+    var t = isTech(); document.body.setAttribute('data-engine', t ? 'tech' : 'classic');
+    /* each engine has its own sensible defaults for the shared sliders */
+    $('smooth').value = 3; $('gap').value = t ? 8 : 30; $('pen').value = t ? 0.8 : 1.25; fmt('smooth'); fmt('gap'); fmt('pen');
+    if (t && +$('workSize').value < 1200) $('workSize').value = '1800';
+    if (!t && +$('workSize').value > 1200) $('workSize').value = '800';
+    S.ridgeKey = ''; S.C = null; S.pr = null;
+    prepareWork();
+  }
+  var deb = null;
+  function later(fn) { clearTimeout(deb); deb = setTimeout(fn, 120); }
+
+  /* ---------- drawing ---------- */
+  /* Lines are stored in working-copy pixels (at most 1200 px wide). Every render and export scales them to the size asked for. */
+  function lineScale() { return (+$('pen').value) * S.W / 1200; }
+  function layersOn() {
+    return { r: $('lyR').checked, d: $('lyD').checked, sb: $('lySB').checked, fs: $('lyFS').checked, f: $('lyF').checked, t: $('lyT').checked, fac: $('lyFac').checked };
+  }
+  function seisAlpha(mode) { return mode === 'overlay' ? (+$('seis').value) / 100 : 0; }
+  function reflectorColor(alpha) { return alpha >= 0.35 ? COL.red : COL.ink; }
+  function expDims() {
+    var v = $('expSize').value;
+    if (v === 'work') return { w: S.W, h: S.H };
+    var m = v === 'raw2' ? 2 : 1;
+    return { w: S.W0 * m, h: S.H0 * m };
+  }
+  function updateExpLabels() {
+    var o = $('expSize').options;
+    o[0].textContent = 'Raw image size (' + S.W0 + ' × ' + S.H0 + ')';
+    o[1].textContent = 'Working size (' + S.W + ' × ' + S.H + ', lighter)';
+    o[2].textContent = '2× raw image size (' + 2 * S.W0 + ' × ' + 2 * S.H0 + ')';
+  }
+  function seisSource(w) { return w > S.work.width * 1.05 ? S.nat : S.work; }
+  /* Catmull-Rom to cubic Bézier: the same curve is used on the canvas and in the SVG */
+  function bezSeg(p0, p1, p2, p3) { return [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]; }
+  function strokePolys(g, list, sx, sy) {
+    var bz = $('bez').checked;
+    g.beginPath();
+    list.forEach(function (pl) {
+      var P = pl.pts, n = P.length, i;
+      g.moveTo(P[0][0] * sx, P[0][1] * sy);
+      for (i = 1; i < n; i++) {
+        if (bz && n > 2) { var c = bezSeg(P[Math.max(0, i - 2)], P[i - 1], P[i], P[Math.min(n - 1, i + 1)]); g.bezierCurveTo(c[0] * sx, c[1] * sy, c[2] * sx, c[3] * sy, P[i][0] * sx, P[i][1] * sy); }
+        else g.lineTo(P[i][0] * sx, P[i][1] * sy);
+      }
+    });
+    g.stroke();
+  }
+  function pathD(P, sx, sy, bz) {
+    var n = P.length, i, d = 'M' + num(P[0][0] * sx) + ' ' + num(P[0][1] * sy);
+    if (!bz || n < 3) { for (i = 1; i < n; i++) d += 'L' + num(P[i][0] * sx) + ' ' + num(P[i][1] * sy); return d; }
+    for (i = 1; i < n; i++) { var c = bezSeg(P[Math.max(0, i - 2)], P[i - 1], P[i], P[Math.min(n - 1, i + 1)]); d += 'C' + num(c[0] * sx) + ' ' + num(c[1] * sy) + ' ' + num(c[2] * sx) + ' ' + num(c[3] * sy) + ' ' + num(P[i][0] * sx) + ' ' + num(P[i][1] * sy); }
+    return d;
+  }
+  var HZ_W = 1.5, DT_W = 0.7, DT_INK = '#6B7782', DT_RED = '#E58A7B';
+  function isDetail(p) { return p.tier === 'detail'; }
+  function renderOut(sx, sy, alpha, clear, withFacies) {
+    var W = Math.round(S.W * sx), H = Math.round(S.H * sy), c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), L = layersOn(), res = S.res, lw = lineScale() * Math.sqrt(sx * sy), i;
+    if (!clear) { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); }
+    if (alpha > 0) { g.globalAlpha = alpha; g.drawImage(seisSource(W), 0, 0, W, H); g.globalAlpha = 1; }
+    if (L.fac && withFacies) {
+      var F = res.facies, cw = F.cs * sx, ch = F.cs * sy;
+      g.globalAlpha = 0.3;
+      for (i = 0; i < F.cls.length; i++) {
+        g.fillStyle = COL.fac[F.cls[i]];
+        var cx = (i % F.gw) * cw, cy = ((i / F.gw) | 0) * ch;
+        g.fillRect(cx, cy, Math.min(cw, W - cx) + 0.5, Math.min(ch, H - cy) + 0.5);
+      }
+      g.globalAlpha = 1;
+    }
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    var by = function (role) { return res.polys.filter(function (p) { return p.role === role && !isDetail(p); }); }, tech2 = !!S.res.polys.length && S.res.polys.some(isDetail);
+    if (L.d) { g.lineWidth = lw * DT_W; g.strokeStyle = alpha >= 0.35 ? DT_RED : DT_INK; strokePolys(g, res.polys.filter(isDetail), sx, sy); }
+    if (L.r) { g.lineWidth = lw * (tech2 ? HZ_W : 1); g.strokeStyle = reflectorColor(alpha); strokePolys(g, by('reflector'), sx, sy); }
+    if (L.sb) { g.lineWidth = lw * 2; g.strokeStyle = COL.sb; strokePolys(g, by('seqBoundary'), sx, sy); }
+    if (L.fs) { g.lineWidth = lw * 2; g.strokeStyle = COL.fs; strokePolys(g, by('floodingSurface'), sx, sy); }
+    if (L.f) { g.lineWidth = lw * 1.8; g.strokeStyle = COL.fault; strokePolys(g, by('fault'), sx, sy); }
+    if (L.t) {
+      var r = Math.max(2, 1.9 * lw);
+      res.terms.forEach(function (t) { g.fillStyle = COL.term[t.type]; g.beginPath(); g.arc(t.x * sx, t.y * sy, r, 0, 6.2832); g.fill(); });
+    }
+    return c;
+  }
+  function show() {
+    if (!S.res) return;
+    var mode = document.querySelector('input[name=mode]:checked').value, ov = mode === 'overlay', clear = $('transp').checked;
+    var c = renderOut(1, 1, seisAlpha(mode), clear, true), v = $('outCv');
+    v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0);
+    $('outTitle').textContent = ov ? 'Overlay' : 'Output';
+    $('paneIn').hidden = mode !== 'compare';
+    
+    $('paneOut').classList.toggle('clear', clear && !(ov && +$('seis').value >= 95));
+    $('paneOut').classList.toggle('paper', true);
+    var nHz = S.res.polys.filter(function (p) { return !isDetail(p); }).length;
+    $('outMeta').textContent = (nHz < S.res.polys.length ? nHz + ' horizons + ' + (S.res.polys.length - nHz) + ' detail strokes' : S.res.polys.length + ' lines') + ' · traced at ' + S.W + ' × ' + S.H + ' px';
+    renderReading();
+    setStatus('Done.' + (S.capped ? ' Image was wider than ' + MAXNAT + ' px and was scaled down.' : '') + ' Exports use the size chosen under Export. Detail and the horizon, facies and smoothing sliders update the drawing in place; changing the engine, tracing size or the classic Continuity and Wavelet width re-traces the section.');
+  }
+  function renderReading() {
+    var res = S.res, nDet = 0, cnt = { reflector: 0, seqBoundary: 0, floodingSurface: 0, fault: 0 }, tc = { onlap: 0, downlap: 0, toplap: 0, truncation: 0 };
+    res.polys.forEach(function (p) { if (isDetail(p)) nDet++; else cnt[p.role]++; });
+    res.terms.forEach(function (t) { tc[t.type]++; });
+    function li(parent, swHTML, label, val) {
+      var e = document.createElement('li'); e.innerHTML = swHTML;
+      var s = document.createElement('span'); s.textContent = label; e.appendChild(s);
+      var v = document.createElement('span'); v.className = 'v'; v.textContent = val; e.appendChild(v); parent.appendChild(e);
+    }
+    var ul = $('rdLines'); ul.textContent = '';
+    li(ul, '<span class="sw line" style="background:var(--fg)"></span>', nDet || res.polys.some(function (p) { return p.tier === 'horizon'; }) ? 'Horizons' : 'Reflectors', cnt.reflector);
+    if (nDet) li(ul, '<span class="sw line" style="background:#7b8791"></span>', 'Detail strokes', nDet);
+    li(ul, '<span class="sw line" style="background:' + COL.sb + ';height:4px"></span>', 'Sequence boundary candidates', cnt.seqBoundary);
+    li(ul, '<span class="sw line" style="background:' + COL.fs + ';height:4px"></span>', 'Flooding surface candidates', cnt.floodingSurface);
+    li(ul, '<span class="sw line" style="background:' + COL.fault + ';height:4px"></span>', 'Fault candidates', cnt.fault);
+    ul = $('rdTerm'); ul.textContent = '';
+    ['onlap', 'downlap', 'toplap', 'truncation'].forEach(function (k) {
+      li(ul, '<span class="sw dot" style="background:' + COL.term[k] + '"></span>', k.charAt(0).toUpperCase() + k.slice(1), tc[k]);
+    });
+    ul = $('rdFac'); ul.textContent = '';
+    var tot = res.facCounts.reduce(function (a, b) { return a + b; }, 0) || 1;
+    res.names.forEach(function (nm, i) {
+      li(ul, '<span class="sw" style="background:' + COL.fac[i] + '"></span>', nm, Math.round(100 * res.facCounts[i] / tot) + '%');
+    });
+    $('read').hidden = false;
+  }
+
+  /* ---------- exports ---------- */
+  function num(v) { return (Math.round(v * 10) / 10).toString(); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function buildSVG() {
+    var d = expDims(), W = d.w, H = d.h, sx = W / S.W, sy = H / S.H, res = S.res, L = layersOn(), clear = $('transp').checked;
+    var withSeis = $('svgSeis').checked, withFac = $('svgFac').checked && L.fac, alpha = withSeis ? (+$('seis').value) / 100 : 0;
+    var lw = lineScale() * Math.sqrt(sx * sy), o = [];
+    o.push('<?xml version="1.0" encoding="UTF-8"?>');
+    o.push('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">');
+    o.push('<title>Reflector line drawing, ' + W + ' x ' + H + ' px</title>');
+    if (!clear) o.push('<rect id="paper" width="' + W + '" height="' + H + '" fill="#ffffff"/>');
+    if (withSeis && alpha > 0) o.push('<image id="seismic" width="' + W + '" height="' + H + '" opacity="' + alpha + '" xlink:href="' + seisSource(W).toDataURL('image/jpeg', 0.92) + '"/>');
+    if (withFac) {
+      var F = res.facies, cw = F.cs * sx, ch = F.cs * sy, rows = [];
+      o.push('<g id="facies" opacity="0.3" stroke="none">');
+      for (var i = 0; i < F.cls.length; i++) {
+        var x = (i % F.gw) * cw, y = ((i / F.gw) | 0) * ch;
+        rows.push('<rect x="' + num(x) + '" y="' + num(y) + '" width="' + num(Math.min(cw, W - x)) + '" height="' + num(Math.min(ch, H - y)) + '" fill="' + COL.fac[F.cls[i]] + '" data-facies="' + esc(res.names[F.cls[i]]) + '"/>');
+      }
+      o.push(rows.join('\n'), '</g>');
+    }
+    var bz = $('bez').checked, techOn = res.polys.some(isDetail);
+    function group(id, role, color, wmul, on, tier) {
+      if (!on) return;
+      var list = res.polys.filter(function (p) { return p.role === role && (tier === 'detail' ? isDetail(p) : !isDetail(p)); });
+      if (tier === 'detail') list = res.polys.filter(isDetail);
+      if (!list.length) return;
+      o.push('<g id="' + id + '" fill="none" stroke="' + color + '" stroke-width="' + num(lw * wmul) + '" stroke-linecap="round" stroke-linejoin="round">');
+      list.forEach(function (p) {
+        o.push('<path id="l' + p.id + '" data-role="' + p.role + '" data-tier="' + (p.tier || 'horizon') + '" data-facies="' + esc(res.names[p.facies]) + '" data-continuity="' + CONT_NAME[p.cont] + '" data-amplitude="' + AMP_NAME[p.amp] + '" data-dip-deg="' + num(p.dip * 180 / Math.PI) + '" d="' + pathD(p.pts, sx, sy, bz) + '"/>');
+      });
+      o.push('</g>');
+    }
+    group('detail-strokes', 'reflector', alpha >= 0.35 ? DT_RED : DT_INK, DT_W, L.d, 'detail');
+    group(techOn ? 'horizons' : 'reflectors', 'reflector', alpha >= 0.35 ? COL.red : COL.ink, techOn ? HZ_W : 1, L.r);
+    group('sequence-boundaries', 'seqBoundary', COL.sb, 2, L.sb);
+    group('flooding-surfaces', 'floodingSurface', COL.fs, 2, L.fs);
+    group('faults', 'fault', COL.fault, 1.8, L.f);
+    if (L.t && res.terms.length) {
+      o.push('<g id="terminations" stroke="none">');
+      var r = Math.max(2, 1.9 * lw);
+      res.terms.forEach(function (t) { o.push('<circle cx="' + num(t.x * sx) + '" cy="' + num(t.y * sy) + '" r="' + num(r) + '" fill="' + COL.term[t.type] + '" data-type="' + t.type + '"/>'); });
+      o.push('</g>');
+    }
+    o.push('</svg>');
+    return o.join('\n');
+  }
+  function buildCSV() {
+    var res = S.res, rx = S.W0 / S.W, ry = S.H0 / S.H, rl = Math.sqrt(rx * ry);
+    var rows = ['id,tier,role,facies,continuity,amplitude_relative,apparent_dip_deg,length_raw_px,onlap,downlap,toplap,truncation,x_start_raw_px,y_start_raw_px,x_end_raw_px,y_end_raw_px'];
+    res.polys.forEach(function (p) {
+      var a = p.pts[0], b = p.pts[p.pts.length - 1];
+      rows.push([p.id, p.tier || 'horizon', p.role, '"' + res.names[p.facies] + '"', CONT_NAME[p.cont], AMP_NAME[p.amp], num(p.dip * 180 / Math.PI), Math.round(p.len * rl),
+        p.term.onlap, p.term.downlap, p.term.toplap, p.term.truncation, num(a[0] * rx), num(a[1] * ry), num(b[0] * rx), num(b[1] * ry)].join(','));
+    });
+    return rows.join('\n');
+  }
+  function baseName() { return String(S.name || 'section').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_') || 'section'; }
+  function noDl() { $('dlNote').textContent = 'Saving files is not available in this view. Use Copy drawing, or right-click the image and choose Save image.'; }
+  function saveErr(e) {
+    var c = e && e.code;
+    setStatus(c === 'declined' ? 'Save cancelled.' : c === 'rate_limited' ? 'A save prompt is already open. Answer it, then try again.' : 'The file could not be saved (' + (c || 'error') + ').');
+  }
+  /* outside Claude (the standalone web app) there is no downloads capability, so save through the browser's own download */
+  function browserSave(req) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var f = req.filename, blob = req.data instanceof Blob ? req.data : new Blob([req.data], { type: /\.svg$/.test(f) ? 'image/svg+xml' : /\.csv$/.test(f) ? 'text/csv' : 'text/plain' });
+        var url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = f; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000); resolve({ status: 'saved' });
+      } catch (e) { reject({ code: 'unavailable', message: String(e) }); }
+    });
+  }
+  function initDownloads() {
+    if (!(window.claude && window.claude.use)) { DL = { save: browserSave }; $('svgBtn').disabled = false; $('pngBtn').disabled = false; $('csvBtn').disabled = false; return; }
+    window.claude.use('downloads').then(function (d) {
+      if (!d) { noDl(); return; }
+      DL = d; $('svgBtn').disabled = false; $('pngBtn').disabled = false; $('csvBtn').disabled = false;
+    }).catch(noDl);
+  }
+
+  /* ---------- wiring ---------- */
+  function fmt(id) {
+    var v = +$(id).value;
+    var t = { sens: v, minlen: v + ' px', gap: v ? v + ' px' : 'off', cont: v, wav: v.toFixed(1) + '×', coh: v ? v.toFixed(2) : 'off', smooth: v, pen: v + ' px', seis: v + '%', tdet: v, hzLen: v + '%', hzGap: v + '%', hzStr: v.toFixed(2), hzSm: v.toFixed(1) + '×', facCoh: v.toFixed(2), facFree: v.toFixed(2) };
+    $(id + 'O').textContent = t[id];
+  }
+  var RETRACE = { sens: 1, minlen: 1, tdet: 1 }, REFINE = { gap: 1, smooth: 1, coh: 1, hzLen: 1, hzGap: 1, hzStr: 1, hzSm: 1, facCoh: 1, facFree: 1 }, RERENDER = { pen: 1, seis: 1 }, RERIDGE = { cont: 1, wav: 1 };
+  Object.keys(Object.assign({}, RETRACE, REFINE, RERENDER, RERIDGE)).forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      fmt(id);
+      if (RETRACE[id]) later(retrace); else if (REFINE[id]) later(rerefine); else if (RERENDER[id]) later(show);
+    });
+    if (RERIDGE[id]) $(id).addEventListener('change', analyse);
+  });
+  ['snap', 'single', 'frame', 'dropFree', 'hideChaos'].forEach(function (id) { $(id).addEventListener('change', rerefine); });
+  $('engine').addEventListener('change', setEngine);
+  $('pol').addEventListener('change', analyse);
+  $('workSize').addEventListener('change', prepareWork);
+  ['lyR', 'lyD', 'lySB', 'lyFS', 'lyF', 'lyT', 'lyFac', 'transp', 'bez'].forEach(function (id) { $(id).addEventListener('change', show); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (r) { r.addEventListener('change', show); });
+  $('file').addEventListener('change', function (e) { loadFile(e.target.files[0]); });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { loadFile(e.dataTransfer.files[0]); });
+  document.addEventListener('paste', function (e) {
+    var items = (e.clipboardData || {}).items || [];
+    for (var i = 0; i < items.length; i++) if (items[i].type.indexOf('image') === 0) { loadFile(items[i].getAsFile()); break; }
+  });
+  $('svgBtn').addEventListener('click', function () {
+    if (!DL || !S.res) { setStatus('Load an image first.'); return; }
+    var d = expDims(), name = baseName() + '_linedrawing.svg';
+    DL.save({ filename: name, data: buildSVG() }).then(function () { setStatus('Saved ' + name + ' at ' + d.w + ' × ' + d.h + ' px (' + S.res.polys.length + ' paths).'); }).catch(saveErr);
+  });
+  $('pngBtn').addEventListener('click', function () {
+    if (!DL || !S.res) { setStatus('Load an image first.'); return; }
+    var d = expDims(), mode = document.querySelector('input[name=mode]:checked').value;
+    if (d.w * d.h > 120e6) { setStatus('That PNG would be too large. Choose a smaller export size.'); return; }
+    var c = renderOut(d.w / S.W, d.h / S.H, seisAlpha(mode), $('transp').checked, true);
+    var name = baseName() + (mode === 'overlay' ? '_overlay' : '_linedrawing') + '.png';
+    c.toBlob(function (b) {
+      if (!b) { setStatus('The PNG could not be built at this size. Try a smaller export size.'); return; }
+      DL.save({ filename: name, data: b }).then(function () { setStatus('Saved ' + name + ' (' + c.width + ' × ' + c.height + ' px).'); }).catch(saveErr);
+    }, 'image/png');
+  });
+  $('csvBtn').addEventListener('click', function () {
+    if (!DL || !S.res) { setStatus('Load an image first.'); return; }
+    var name = baseName() + '_lines.csv';
+    DL.save({ filename: name, data: buildCSV() }).then(function () { setStatus('Saved ' + name + ' (coordinates in raw image pixels).'); }).catch(saveErr);
+  });
+  $('copy').addEventListener('click', async function () {
+    if (!S.res) { setStatus('Nothing to copy yet. Load an image first.'); return; }
+    try {
+      var mode = document.querySelector('input[name=mode]:checked').value, f = Math.max(1, Math.min(S.W0 / S.W, 3000 / S.W));
+      var c = renderOut(f, f, seisAlpha(mode), $('transp').checked, true);
+      var blob = await new Promise(function (r) { c.toBlob(r, 'image/png'); });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setStatus('Copied. Paste it into PowerPoint, Word or your interpretation software.');
+    } catch (err) {
+      setStatus('Copying is blocked here. Right-click the drawing (or press and hold on a phone) and choose Save image.');
+    }
+  });
+
+  ['sens', 'minlen', 'gap', 'cont', 'wav', 'coh', 'smooth', 'pen', 'seis', 'tdet', 'hzLen', 'hzGap', 'hzStr', 'hzSm', 'facCoh', 'facFree'].forEach(fmt);
+  if (window.__LD_TEST) window.__LD = { S: S, buildSVG: buildSVG, buildCSV: buildCSV, renderOut: renderOut, opts: opts };
+  initDownloads();
+})();
+</script>
+
+
+</body></html>
